@@ -20,9 +20,20 @@ export async function listTeachers(req, res) {
       params.push(status);
     }
     if (search) {
-      sql += ` AND (t.first_name LIKE ? OR t.last_name LIKE ? OR t.specialty LIKE ? OR t.phone LIKE ? OR t.employee_code LIKE ?)`;
+      sql += ` AND (
+        t.first_name LIKE ? 
+        OR t.last_name LIKE ? 
+        OR CONCAT(t.first_name, ' ', t.last_name) LIKE ?
+        OR t.specialty LIKE ? 
+        OR t.grades LIKE ?
+        OR t.qualification LIKE ?
+        OR t.phone LIKE ? 
+        OR t.email LIKE ?
+        OR t.employee_code LIKE ?
+        OR t.national_id LIKE ?
+      )`;
       const term = `%${search}%`;
-      params.push(term, term, term, term, term);
+      params.push(term, term, term, term, term, term, term, term, term, term);
     }
 
     sql += ' ORDER BY t.last_name ASC, t.first_name ASC';

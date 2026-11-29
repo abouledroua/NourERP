@@ -260,7 +260,8 @@
     "enrollment_remarks_placeholder": "Example: Morning Quran / Support sessions...",
     "assigning_class": "Enrolling...",
     "view_details": "View Student Profile",
-    "transfer_class": "Transfer Student to Another Group"
+    "transfer_class": "Transfer Student to Another Group",
+    "assigned_at": "Enrolled At"
   },
   "classes": {
     "grade_level_placeholder": "e.g. 1st Grade, Year 1...",
@@ -334,7 +335,19 @@
     "assign_student_btn": "Enroll Student",
     "assign_student_title": "Enroll Student in Class",
     "select_student": "Select Student",
-    "select_student_placeholder": "Search for a student..."
+    "select_student_placeholder": "Search for a student...",
+    "validation_room_empty": "Please assign a room for all active days.",
+    "search_placeholder": "Search by name, code, room, teacher...",
+    "all_status": "All Statuses",
+    "all_tracks": "All Tracks",
+    "section_placeholder": "Group N°",
+    "subjects_taught": "Subjects Taught",
+    "no_subjects_available": "No subjects available for this track",
+    "no_subjects_assigned": "No subjects assigned to this group yet",
+    "subject_taught": "Subject Taught",
+    "select_subject": "Select Subject",
+    "validation_subject_required": "Please select a subject for this group.",
+    "all_subjects": "All Subjects"
   },
   "teachers": {
     "delete_btn": "Delete Teacher",
@@ -384,7 +397,17 @@
     "hours_taught_placeholder": "Hours Taught",
     "total_amount": "Total Amount",
     "pay_teacher": "Pay Teacher:",
-    "pay_salary": "Pay Salary"
+    "pay_salary": "Pay Salary",
+    "all_status": "All Statuses",
+    "status_active": "Active",
+    "status_on_leave": "On Leave",
+    "status_resigned": "Resigned",
+    "status_terminated": "Terminated",
+    "all_specialties": "All Specialties",
+    "all_payment_types": "All Payment Types",
+    "grades": "Grades",
+    "grades_placeholder": "e.g. 1AM, 2AM",
+    "no_results": "No teachers match your search criteria"
   },
   "finance": {
     "financial_account": "Financial Account",
@@ -504,7 +527,19 @@
     "payment_section": "Financial Section",
     "payment_amount": "Payment Amount",
     "reduction": "Reduction",
-    "total_amount": "Total Amount"
+    "total_amount": "Total Amount",
+    "period_filter": "Period",
+    "period_today": "Today",
+    "period_week": "This Week",
+    "period_month": "This Month",
+    "period_year": "This Year",
+    "no_transactions": "No transactions found",
+    "observation": "Observation",
+    "observation_placeholder": "Add an observation about the transfer...",
+    "manage_accounts": "Manage Financial Accounts",
+    "reduction_exceeds_payment": "Discount cannot exceed the payment amount",
+    "payment_status": "Payment Status",
+    "no_dues": "No Dues"
   },
   "voucher_print": {
     "modal_title": "Payment Vouchers Preview & Printing (A4 Multi-Slip)",
@@ -687,7 +722,9 @@
     "save_slot_btn": "Save Slot to Schedule",
     "delete_slot": "Delete Slot",
     "time_from": "[MISSING EN] timetable.time_from",
-    "time_to": "[MISSING EN] timetable.time_to"
+    "time_to": "[MISSING EN] timetable.time_to",
+    "day": "Day",
+    "no_schedule": "No schedule configured"
   },
   "audit": {
     "title": "Administrative Audit Logs",
@@ -829,7 +866,8 @@
     "transfer_class_title": "Transfer Student to Group",
     "confirm_transfer": "Confirm Transfer",
     "transfer_class_msg": "Are you sure you want to transfer the student to group \"{toClassName}\"?",
-    "confirm_unassign": "Unassign Student"
+    "confirm_unassign": "Unassign Student",
+    "confirm_status_change_msg": "Are you sure you want to change the status of group"
   },
   "toast": {
     "room_created": "Room created successfully",
@@ -921,7 +959,8 @@
     "teacher_paid": "Teacher paid successfully",
     "teacher_pay_failed": "Failed to pay teacher",
     "unassign_success": "Student removed successfully",
-    "unassign_failed": "Failed to remove student"
+    "unassign_failed": "Failed to remove student",
+    "select_student_required": "Please select a student"
   },
   "common": {
     "cash": "Cash",
@@ -962,7 +1001,16 @@
     "not_available": "N/A",
     "confirm_action": "Confirm Action",
     "delete_confirm_btn": "Yes, Delete",
-    "reset_confirm_btn": "Yes, Reset"
+    "reset_confirm_btn": "Yes, Reset",
+    "total": "Total",
+    "prev": "Previous",
+    "next": "Next",
+    "from": "From",
+    "to": "To",
+    "reset": "Reset",
+    "all_grades": "All Grades",
+    "all_teachers": "All Teachers",
+    "saving": "Saving..."
   },
   "": {
     "": "[MISSING EN] ."

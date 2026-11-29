@@ -492,7 +492,7 @@ export default function StudentDetails() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <button
-            onClick={() => navigate('/students')}
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/students'))}
             className="p-2.5 bg-white border border-slate-200/80 hover:bg-slate-50 text-slate-700 rounded-2xl shadow-2xs transition-all hover:scale-105 active:scale-95"
             title={t('students.back_to_list', 'العودة لقائمة التلاميذ')}
           >

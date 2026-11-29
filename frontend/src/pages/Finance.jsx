@@ -13,7 +13,8 @@ import {
   ArrowDownCircle, 
   ArrowUpCircle,
   FileSpreadsheet,
-  Calendar
+  Calendar,
+  Star
 } from 'lucide-react';
 import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
@@ -42,6 +43,71 @@ export default function Finance() {
   // Search & Filters
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [periodFilter, setPeriodFilter] = useState('ALL');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [cashPage, setCashPage] = useState(1);
+  const cashItemsPerPage = 20;
+
+  const toLocalISO = (d) => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const handlePeriodChange = (period) => {
+    setPeriodFilter(period);
+    const now = new Date();
+    const todayStr = toLocalISO(now);
+
+    if (period === 'ALL') {
+      setStartDate('');
+      setEndDate('');
+    } else if (period === 'TODAY') {
+      setStartDate(todayStr);
+      setEndDate(todayStr);
+    } else if (period === 'THIS_WEEK') {
+      const start = new Date(now);
+      const dayOfWeek = now.getDay(); // 0=Sun ... 6=Sat
+      const diffToSat = (dayOfWeek + 1) % 7; // Week starts Saturday in Algeria/school context, or Mon
+      start.setDate(now.getDate() - diffToSat);
+      setStartDate(toLocalISO(start));
+      setEndDate(todayStr);
+    } else if (period === 'THIS_MONTH') {
+      const start = new Date(now.getFullYear(), now.getMonth(), 1);
+      setStartDate(toLocalISO(start));
+      setEndDate(todayStr);
+    } else if (period === 'THIS_YEAR') {
+      const start = new Date(now.getFullYear(), 0, 1);
+      setStartDate(toLocalISO(start));
+      setEndDate(todayStr);
+    }
+  };
+
+  const filteredCashTransactions = cashTransactions.filter(c => {
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return (
+      c.voucher_number?.toLowerCase().includes(q) ||
+      c.category?.toLowerCase().includes(q) ||
+      c.description?.toLowerCase().includes(q) ||
+      c.payment_method?.toLowerCase().includes(q) ||
+      c.performed_by_name?.toLowerCase().includes(q)
+    );
+  });
+  const cashTotalPages = Math.max(1, Math.ceil(filteredCashTransactions.length / cashItemsPerPage));
+  const paginatedCashTransactions = filteredCashTransactions.slice(
+    (cashPage - 1) * cashItemsPerPage,
+    cashPage * cashItemsPerPage
+  );
+
+  const handleTabChange = (tab) => {
+    if (tab === activeTab) return;
+    setLoading(true);
+    setCashPage(1);
+    setActiveTab(tab);
+  };
 
   // Accounts
   const [accounts, setAccounts] = useState([]);
@@ -57,6 +123,7 @@ export default function Finance() {
   // Modals
   const [isNewTuitionModalOpen, setIsNewTuitionModalOpen] = useState(false);
   const [isSettleDebtModalOpen, setIsSettleDebtModalOpen] = useState(false);
+  const [isCashTypeChoiceOpen, setIsCashTypeChoiceOpen] = useState(false);
   const [isNewCashModalOpen, setIsNewCashModalOpen] = useState(false);
   const [targetDebtSale, setTargetDebtSale] = useState(null);
 
@@ -85,7 +152,7 @@ export default function Finance() {
   });
 
   const [cashForm, setCashForm] = useState({
-    transaction_type: 'EXPENSE',
+    transaction_type: 'INCOME',
     category: 'SUPPLIES_PURCHASE',
     amount: 1000.00,
     description: '',
@@ -99,6 +166,8 @@ export default function Finance() {
       if (activeTab !== 'ALL' && activeTab !== 'CASH' && activeTab !== 'ACCOUNTS') params.append('type', activeTab);
       if (search) params.append('search', search);
       if (statusFilter) params.append('status', statusFilter);
+      if (startDate) params.append('startDate', startDate);
+      if (endDate) params.append('endDate', endDate);
       params.append('_t', Date.now()); // cache buster
 
       const [ledgerRes, kpisRes, cashRes, accountsRes] = await Promise.all([
@@ -147,11 +216,12 @@ export default function Finance() {
   }, []);
 
   useEffect(() => {
+    setLoading(true);
     const timer = setTimeout(() => {
       fetchFinanceData();
     }, 250);
     return () => clearTimeout(timer);
-  }, [activeTab, search, statusFilter]);
+  }, [activeTab, search, statusFilter, startDate, endDate]);
 
   // Checkbox handlers
   const handleToggleSelectTx = (idKey) => {
@@ -317,10 +387,7 @@ export default function Finance() {
           </button>
 
           <button
-            onClick={() => {
-              setCashForm({ type: 'EXPENSE', amount: '', category: '', description: '', payment_method: 'CASH' });
-              setIsNewCashModalOpen(true);
-            }}
+            onClick={() => setIsCashTypeChoiceOpen(true)}
             className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-800 rounded-2xl text-xs font-bold border border-slate-200 shadow-xs transition-colors"
           >
             <Coins className="w-4 h-4 text-amber-500" />
@@ -346,6 +413,70 @@ export default function Finance() {
             <Plus className="w-4 h-4" />
             <span>{t('finance.new_tuition_btn')}</span>
           </button>
+        </div>
+      </div>
+
+      {/* Date & Period Filter Bar (Filters 4 KPI Cards & Ledger) */}
+      <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="flex items-center gap-1.5 text-xs font-bold text-slate-600 px-2">
+            <Calendar className="w-4 h-4 text-emerald-600" />
+            {t('finance.period_filter', 'الفترة / Period')}:
+          </span>
+          {[
+            { id: 'ALL', label: t('common.all', 'الكل / All') },
+            { id: 'TODAY', label: t('finance.period_today', 'اليوم / Today') },
+            { id: 'THIS_WEEK', label: t('finance.period_week', 'هذا الأسبوع / This Week') },
+            { id: 'THIS_MONTH', label: t('finance.period_month', 'هذا الشهر / This Month') },
+            { id: 'THIS_YEAR', label: t('finance.period_year', 'هذه السنة / This Year') },
+          ].map(p => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => handlePeriodChange(p.id)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                periodFilter === p.id
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-bold text-slate-500">{t('common.from', 'من')}:</span>
+            <DateInput
+              value={startDate}
+              onChange={(e) => {
+                setPeriodFilter('CUSTOM');
+                setStartDate(e.target.value);
+              }}
+              className="w-36 bg-slate-50 border border-slate-200 rounded-xl py-1.5 px-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-bold text-slate-500">{t('common.to', 'إلى')}:</span>
+            <DateInput
+              value={endDate}
+              onChange={(e) => {
+                setPeriodFilter('CUSTOM');
+                setEndDate(e.target.value);
+              }}
+              className="w-36 bg-slate-50 border border-slate-200 rounded-xl py-1.5 px-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+          {(startDate || endDate) && (
+            <button
+              type="button"
+              onClick={() => handlePeriodChange('ALL')}
+              className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition-colors"
+            >
+              {t('common.reset', 'إعادة ضبط / Reset')}
+            </button>
+          )}
         </div>
       </div>
 
@@ -387,7 +518,7 @@ export default function Finance() {
           {/* Sub-tabs */}
           <div className="flex items-center bg-slate-100 p-1 rounded-2xl text-xs font-bold">
             <button
-              onClick={() => setActiveTab('ALL')}
+              onClick={() => handleTabChange('ALL')}
               className={`px-3.5 py-1.5 rounded-xl transition-all ${
                 activeTab === 'ALL' ? 'bg-white text-emerald-800 shadow-xs font-black' : 'text-slate-600 hover:text-slate-900'
               }`}
@@ -395,7 +526,7 @@ export default function Finance() {
               {t('finance.tab_all')}
             </button>
             <button
-              onClick={() => setActiveTab('TUITION')}
+              onClick={() => handleTabChange('TUITION')}
               className={`px-3.5 py-1.5 rounded-xl transition-all ${
                 activeTab === 'TUITION' ? 'bg-white text-emerald-800 shadow-xs font-black' : 'text-slate-600 hover:text-slate-900'
               }`}
@@ -403,7 +534,7 @@ export default function Finance() {
               {t('finance.tab_tuition')}
             </button>
             <button
-              onClick={() => setActiveTab('STORE_POS')}
+              onClick={() => handleTabChange('STORE_POS')}
               className={`px-3.5 py-1.5 rounded-xl transition-all ${
                 activeTab === 'STORE_POS' ? 'bg-white text-emerald-800 shadow-xs font-black' : 'text-slate-600 hover:text-slate-900'
               }`}
@@ -411,7 +542,7 @@ export default function Finance() {
               {t('finance.tab_store')}
             </button>
             <button
-              onClick={() => setActiveTab('CASH')}
+              onClick={() => handleTabChange('CASH')}
               className={`px-3.5 py-1.5 rounded-xl transition-all ${
                 activeTab === 'CASH' ? 'bg-white text-emerald-800 shadow-xs font-black' : 'text-slate-600 hover:text-slate-900'
               }`}
@@ -419,7 +550,7 @@ export default function Finance() {
               {t('finance.tab_cash')}
             </button>
             <button
-              onClick={() => setActiveTab('ACCOUNTS')}
+              onClick={() => handleTabChange('ACCOUNTS')}
               className={`px-3.5 py-1.5 rounded-xl transition-all ${
                 activeTab === 'ACCOUNTS' ? 'bg-white text-emerald-800 shadow-xs font-black' : 'text-slate-600 hover:text-slate-900'
               }`}
@@ -599,69 +730,134 @@ export default function Finance() {
             <table className="w-full text-xs text-right rtl:text-right ltr:text-left">
               <thead className="bg-slate-50/80 text-slate-500 font-bold border-b border-slate-100 uppercase tracking-wider">
                 <tr>
-                  <th className="py-3 px-4">{t('finance.col_voucher_no')}</th>
-                  <th className="py-3 px-4">{t('finance.col_tx_type')}</th>
-                  <th className="py-3 px-4">{t('finance.col_cash_category')}</th>
-                  <th className="py-3 px-4">{t('finance.col_cash_description')}</th>
-                  <th className="py-3 px-4 font-mono">{t('finance.col_cash_amount')}</th>
-                  <th className="py-3 px-4">{t('finance.col_cash_method')}</th>
-                  <th className="py-3 px-4">{t('finance.col_cash_date')}</th>
-                  <th className="py-3 px-4">{t('finance.col_cash_employee')}</th>
+                  <th className="py-3 px-3 whitespace-nowrap">{t('finance.col_voucher_no')}</th>
+                  <th className="py-3 px-3 whitespace-nowrap">{t('finance.col_tx_type')}</th>
+                  <th className="py-3 px-3 whitespace-nowrap">{t('finance.col_cash_category')}</th>
+                  <th className="py-3 px-3">{t('finance.col_cash_description')}</th>
+                  <th className="py-3 px-3 font-mono whitespace-nowrap">{t('finance.col_cash_amount')}</th>
+                  <th className="py-3 px-3 whitespace-nowrap">{t('finance.col_cash_method')}</th>
+                  <th className="py-3 px-3 whitespace-nowrap">{t('finance.col_cash_date')}</th>
+                  <th className="py-3 px-3 whitespace-nowrap">{t('finance.col_cash_employee')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {cashTransactions.map(c => (
-                  <tr key={c.id} className="hover:bg-slate-50/80">
-                    <td className="py-3 px-4 font-mono font-bold text-slate-800">{c.voucher_number}</td>
-                    <td className="py-3 px-4">
-                      {c.transaction_type === 'INCOME' ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black bg-emerald-50 text-emerald-700">
-                          <ArrowDownCircle className="w-3 h-3" /> {t('finance.type_income')}
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black bg-rose-50 text-rose-700">
-                          <ArrowUpCircle className="w-3 h-3" /> {t('finance.type_expense')}
-                        </span>
-                      )}
+                {loading ? (
+                  <tr>
+                    <td colSpan={8} className="py-10 text-center text-slate-400">
+                      <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                      {t('common.loading')}
                     </td>
-                    <td className="py-3 px-4 font-semibold text-slate-700">{c.category}</td>
-                    <td className="py-3 px-4 text-slate-900 font-medium">{c.description}</td>
-                    <td className={`py-3 px-4 font-mono font-black text-sm ${c.transaction_type === 'INCOME' ? 'text-emerald-700' : 'text-rose-700'}`}>
-                      {formatCurrency(c.amount, settings.currency)}
-                    </td>
-                    <td className="py-3 px-4">{c.payment_method}</td>
-                    <td className="py-3 px-4 font-mono">{formatDate(c.transaction_date)}</td>
-                    <td className="py-3 px-4 text-slate-600">{c.performed_by_name || t('finance.default_admin')}</td>
                   </tr>
-                ))}
+                ) : filteredCashTransactions.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="py-10 text-center text-slate-400">
+                      {t('finance.no_transactions')}
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedCashTransactions.map(c => (
+                    <tr key={c.id} className="hover:bg-slate-50/80">
+                      <td className="py-3 px-3 font-mono font-bold text-slate-800 whitespace-nowrap">{c.voucher_number}</td>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        {c.transaction_type === 'INCOME' ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black bg-emerald-50 text-emerald-700">
+                            <ArrowDownCircle className="w-3 h-3" /> {t('finance.type_income')}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black bg-rose-50 text-rose-700">
+                            <ArrowUpCircle className="w-3 h-3" /> {t('finance.type_expense')}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-3 font-semibold text-slate-700 max-w-[140px] truncate" title={c.category}>{c.category}</td>
+                      <td className="py-3 px-3 text-slate-900 font-medium max-w-[240px] truncate" title={c.description}>{c.description}</td>
+                      <td className={`py-3 px-3 font-mono font-black text-sm whitespace-nowrap ${c.transaction_type === 'INCOME' ? 'text-emerald-700' : 'text-rose-700'}`}>
+                        {formatCurrency(c.amount, settings.currency)}
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap">{c.payment_method}</td>
+                      <td className="py-3 px-3 font-mono whitespace-nowrap">{formatDate(c.transaction_date)}</td>
+                      <td className="py-3 px-3 text-slate-600 max-w-[150px] truncate whitespace-nowrap" title={c.performed_by_name || t('finance.default_admin')}>{c.performed_by_name || t('finance.default_admin')}</td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
+          {!loading && filteredCashTransactions.length > 0 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-100 bg-slate-50/40">
+              <div className="text-xs font-bold text-slate-500">
+                {t('common.total', 'المجموع')}: {filteredCashTransactions.length}
+              </div>
+              <div className="flex items-center justify-center gap-2">
+                <button
+                  disabled={cashPage === 1}
+                  onClick={() => setCashPage(p => Math.max(1, p - 1))}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold transition-colors"
+                >
+                  {t('common.prev', 'السابق / Prev')}
+                </button>
+                <span className="text-xs font-bold text-slate-600 px-2">
+                  {cashPage} / {cashTotalPages}
+                </span>
+                <button
+                  disabled={cashPage === cashTotalPages}
+                  onClick={() => setCashPage(p => Math.min(cashTotalPages, p + 1))}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold transition-colors"
+                >
+                  {t('common.next', 'التالي / Next')}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         /* FINANCIAL ACCOUNTS */
         <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden p-6 space-y-4">
           <div className="flex justify-between items-center mb-4">
-            <h3 className="font-bold text-lg">إدارة {t("finance.financial_accounts_tab")}</h3>
+            <h3 className="font-bold text-lg">{t("finance.manage_accounts")}</h3>
             <div className="flex gap-2">
               <button onClick={() => { setTransferForm({ from_account_id: '', to_account_id: '', amount: 0, notes: '' }); setIsTransferModalOpen(true); }} className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold">{t("finance.transfer_balance")}</button>
               <button onClick={() => { setAccountForm({ name: '', currency: 'DZD', balance: 0, is_default: false }); setIsNewAccountModalOpen(true); }} className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold">{t("finance.add_account")}</button>
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {accounts.map(acc => (
-              <div key={acc.id} className="border border-slate-200 rounded-2xl p-4 bg-slate-50 relative">
-                {acc.is_default ? (
-                  <span className="absolute top-2 left-2 px-2 py-1 bg-emerald-100 text-emerald-800 text-[10px] rounded-lg font-bold">{t("finance.default")}</span>
-                ) : (
-                  <button onClick={() => handleSetDefaultAccount(acc)} className="absolute top-2 left-2 px-2 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] rounded-lg font-bold">{t("finance.set_as_default")}</button>
-                )}
-                <h4 className="font-bold text-slate-900 mb-2">{acc.name}</h4>
-                <p className="text-2xl font-mono text-emerald-700">{formatCurrency(acc.balance, acc.currency)}</p>
-                <p className="text-xs text-slate-500 mt-2">{t("finance.currency")}: {acc.currency}</p>
-              </div>
-            ))}
-          </div>
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="border border-slate-200 rounded-2xl p-4 bg-slate-50 animate-pulse space-y-3">
+                  <div className="h-4 bg-slate-200 rounded-lg w-1/2" />
+                  <div className="h-7 bg-slate-200 rounded-xl w-2/3" />
+                  <div className="h-3 bg-slate-200 rounded-lg w-1/3" />
+                </div>
+              ))}
+            </div>
+          ) : accounts.length === 0 ? (
+            <div className="py-10 text-center text-slate-400 text-xs">
+              {t('finance.no_transactions')}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {accounts.map(acc => (
+                <div key={acc.id} className="border border-slate-200 rounded-2xl p-4 bg-slate-50 flex flex-col justify-between">
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <h4 className="font-bold text-slate-900 break-words min-w-0">{acc.name}</h4>
+                    {acc.is_default ? (
+                      <span
+                        title={t("finance.default")}
+                        aria-label={t("finance.default")}
+                        className="shrink-0 p-1.5 bg-amber-50 border border-amber-200 rounded-lg inline-flex items-center justify-center"
+                      >
+                        <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
+                      </span>
+                    ) : (
+                      <button onClick={() => handleSetDefaultAccount(acc)} className="shrink-0 px-2 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] rounded-lg font-bold transition-colors">{t("finance.set_as_default")}</button>
+                    )}
+                  </div>
+                  <p className="text-2xl font-mono text-emerald-700">{formatCurrency(acc.balance, acc.currency)}</p>
+                  <p className="text-xs text-slate-500 mt-2">{t("finance.currency")}: {acc.currency}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -883,26 +1079,60 @@ export default function Finance() {
       </Modal>
 
       {/* =========================================================================
+          MODAL: CHOOSE PETTY CASH TYPE (ENCAISSEMENT / DECAISSEMENT)
+          ========================================================================= */}
+      <Modal
+        isOpen={isCashTypeChoiceOpen}
+        onClose={() => setIsCashTypeChoiceOpen(false)}
+        title={t('finance.modal_cash_title')}
+        maxWidth="max-w-md"
+      >
+        <div className="space-y-4">
+          <p className="text-xs font-semibold text-slate-600">
+            {t('finance.modal_cash_type')}
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setCashForm({ transaction_type: 'INCOME', amount: '', category: '', description: '', payment_method: 'CASH' });
+                setIsCashTypeChoiceOpen(false);
+                setIsNewCashModalOpen(true);
+              }}
+              className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-black text-xs transition-all shadow-xs active:scale-95"
+            >
+              <ArrowDownCircle className="w-7 h-7 text-emerald-600" />
+              <span className="text-center leading-snug">{t('finance.modal_cash_type_income')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setCashForm({ transaction_type: 'EXPENSE', amount: '', category: '', description: '', payment_method: 'CASH' });
+                setIsCashTypeChoiceOpen(false);
+                setIsNewCashModalOpen(true);
+              }}
+              className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 font-black text-xs transition-all shadow-xs active:scale-95"
+            >
+              <ArrowUpCircle className="w-7 h-7 text-rose-600" />
+              <span className="text-center leading-snug">{t('finance.modal_cash_type_expense')}</span>
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* =========================================================================
           MODAL: NEW PETTY CASH ENTRY
           ========================================================================= */}
       <Modal
         isOpen={isNewCashModalOpen}
         onClose={() => setIsNewCashModalOpen(false)}
-        title={t('finance.modal_cash_title')}
+        title={`${t('finance.modal_cash_title')} — ${cashForm.transaction_type === 'INCOME' ? t('finance.modal_cash_type_income') : t('finance.modal_cash_type_expense')}`}
+        bgClassName={cashForm.transaction_type === 'INCOME' ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}
+        headerClassName={cashForm.transaction_type === 'INCOME' ? 'bg-emerald-100/60 border-emerald-200' : 'bg-rose-100/60 border-rose-200'}
       >
         <form onSubmit={handleCreateCashTx} className="space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block font-bold text-slate-700 mb-1">{t('finance.modal_cash_type')}</label>
-              <CustomSelect
-                value={cashForm.transaction_type}
-                onChange={e => setCashForm({ ...cashForm, transaction_type: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-bold"
-              >
-                <option value="EXPENSE">{t('finance.modal_cash_type_expense')}</option>
-                <option value="INCOME">{t('finance.modal_cash_type_income')}</option>
-              </CustomSelect>
-            </div>
             <div>
               <label className="block font-bold text-slate-700 mb-1">{t('finance.modal_cash_amount', { currency: settings.currency || 'DZD' })}</label>
               <input
@@ -910,21 +1140,21 @@ export default function Finance() {
                 required
                 value={cashForm.amount}
                 onChange={e => setCashForm({ ...cashForm, amount: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-mono font-bold"
+                className="w-full bg-white/90 border border-slate-200 rounded-xl p-2.5 font-mono font-bold"
               />
             </div>
-          </div>
 
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">{t('finance.modal_cash_category')}</label>
-            <input
-              type="text"
-              required
-              value={cashForm.category}
-              onChange={e => setCashForm({ ...cashForm, category: e.target.value })}
-              placeholder={t('finance.modal_cash_category_placeholder')}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5"
-            />
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">{t('finance.modal_cash_category')}</label>
+              <input
+                type="text"
+                required
+                value={cashForm.category}
+                onChange={e => setCashForm({ ...cashForm, category: e.target.value })}
+                placeholder={t('finance.modal_cash_category_placeholder')}
+                className="w-full bg-white/90 border border-slate-200 rounded-xl p-2.5"
+              />
+            </div>
           </div>
 
           <div>
@@ -935,7 +1165,7 @@ export default function Finance() {
               value={cashForm.description}
               onChange={e => setCashForm({ ...cashForm, description: e.target.value })}
               placeholder={t('finance.modal_cash_desc_placeholder')}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5"
+              className="w-full bg-white/90 border border-slate-200 rounded-xl p-2.5"
             />
           </div>
 
@@ -1046,6 +1276,16 @@ export default function Finance() {
               value={transferForm.amount}
               onChange={e => setTransferForm({ ...transferForm, amount: e.target.value })}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-mono"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">{t("finance.observation", "ملاحظة / Observation")}</label>
+            <textarea
+              rows={3}
+              value={transferForm.notes || ''}
+              onChange={e => setTransferForm({ ...transferForm, notes: e.target.value })}
+              placeholder={t("finance.observation_placeholder", "أضف ملاحظة حول التحويل... / Add transfer observation...")}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 resize-y"
             />
           </div>
           <div className="flex justify-end gap-2 pt-4 border-t border-slate-100">

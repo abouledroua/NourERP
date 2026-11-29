@@ -23,6 +23,27 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [selectedStatus, setSelectedStatus] = useState('');
+  const [selectedSpecialty, setSelectedSpecialty] = useState('');
+  const [selectedPaymentType, setSelectedPaymentType] = useState('');
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 15;
+
+  const filteredTeachers = teachers.filter(tea => {
+    if (selectedStatus && tea.status !== selectedStatus) return false;
+    if (selectedSpecialty && (tea.specialty || '') !== selectedSpecialty) return false;
+    if (selectedPaymentType && (tea.payment_type || 'MONTHLY') !== selectedPaymentType) return false;
+    return true;
+  });
+
+  const totalPages = Math.max(1, Math.ceil(filteredTeachers.length / itemsPerPage));
+  const paginatedTeachers = filteredTeachers.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, selectedStatus, selectedSpecialty, selectedPaymentType]);
 
   // Modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -286,9 +307,9 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
         </div>
       </div>
 
-      {/* Search */}
-      <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-xs">
-        <div className="relative max-w-md">
+      {/* Filter and Search Bar */}
+      <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="relative">
           <div className="absolute inset-y-0 right-0 rtl:right-0 ltr:left-0 pr-3.5 rtl:pr-3.5 ltr:pl-3.5 flex items-center pointer-events-none text-slate-400">
             <Search className="w-4 h-4" />
           </div>
@@ -296,9 +317,45 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="بحث بالاسم، التخصص، أو الهاتف..."
-            className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 rtl:pr-10 ltr:pl-10 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            placeholder={t('teachers.search_placeholder', 'بحث بالاسم، اللقب، التخصص، الهاتف، أو الرمز...')}
+            className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 rtl:pr-10 ltr:pl-10 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
           />
+        </div>
+        <div>
+          <CustomSelect
+            value={selectedStatus}
+            onChange={(e) => setSelectedStatus(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+          >
+            <option value="">{t('teachers.all_status', 'كل الحالات / All Statuses')}</option>
+            <option value="ACTIVE">{t('teachers.status_active', 'نشط / Active')}</option>
+            <option value="ON_LEAVE">{t('teachers.status_on_leave', 'في عطلة / On Leave')}</option>
+            <option value="RESIGNED">{t('teachers.status_resigned', 'مستقيل / Resigned')}</option>
+            <option value="TERMINATED">{t('teachers.status_terminated', 'منهي مهامه / Terminated')}</option>
+          </CustomSelect>
+        </div>
+        <div>
+          <CustomSelect
+            value={selectedSpecialty}
+            onChange={(e) => setSelectedSpecialty(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+          >
+            <option value="">{t('teachers.all_specialties', 'كل التخصصات / All Specialties')}</option>
+            {[...new Set(teachers.map(tItem => tItem.specialty).filter(Boolean))].sort().map(spec => (
+              <option key={spec} value={spec}>{spec}</option>
+            ))}
+          </CustomSelect>
+        </div>
+        <div>
+          <CustomSelect
+            value={selectedPaymentType}
+            onChange={(e) => setSelectedPaymentType(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+          >
+            <option value="">{t('teachers.all_payment_types', 'كل طرق الدفع / All Payment Types')}</option>
+            <option value="MONTHLY">{t('teachers.payment_monthly', 'راتب شهري / Monthly')}</option>
+            <option value="HOURLY">{t('teachers.payment_hourly', 'حسب الساعات / Hourly')}</option>
+          </CustomSelect>
         </div>
       </div>
 
@@ -319,7 +376,22 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {teachers.map(tea => (
+              {loading ? (
+                <tr>
+                  <td colSpan={8} className="py-12 text-center text-slate-400">
+                    <div className="w-7 h-7 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                    <span className="text-xs font-semibold">{t('common.loading', 'جاري التحميل... / Loading...')}</span>
+                  </td>
+                </tr>
+              ) : filteredTeachers.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-12 text-center text-slate-400">
+                    <BookOpen className="w-8 h-8 mx-auto mb-2 opacity-40 text-slate-400" />
+                    <p className="font-semibold text-slate-500">{t('teachers.no_results', 'لا يوجد أساتذة يطابقون شروط البحث / No teachers found')}</p>
+                  </td>
+                </tr>
+              ) : (
+                paginatedTeachers.map(tea => (
                 <tr 
                   key={tea.id} 
                   className={`transition-colors ${isEmbedded ? 'hover:bg-emerald-50 cursor-pointer' : 'hover:bg-slate-50/80'}`}
@@ -424,11 +496,40 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
                     </button>
                   </td>
                 </tr>
-              ))}
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* Pagination */}
+      {!loading && filteredTeachers.length > 0 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-2">
+          <div className="text-xs font-bold text-slate-500">
+            {t('common.total', 'المجموع')}: {filteredTeachers.length} {t('teachers.title', 'الأساتذة / Teachers')}
+          </div>
+          <div className="flex items-center justify-center gap-2">
+            <button
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold transition-colors"
+            >
+              {t('common.prev', 'السابق / Prev')}
+            </button>
+            <span className="text-xs font-bold text-slate-600 px-2">
+              {currentPage} / {totalPages}
+            </span>
+            <button
+              disabled={currentPage === totalPages}
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold transition-colors"
+            >
+              {t('common.next', 'التالي / Next')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* =========================================================================
           MODAL: ADD TEACHER

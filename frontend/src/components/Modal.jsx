@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
-export default function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-2xl', headerActions = null, disableOutsideClick = false }) {
+export default function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-2xl', headerActions = null, disableOutsideClick = false, bgClassName = 'bg-white border-slate-100', headerClassName = 'bg-slate-50/70 border-slate-100' }) {
   const [isRendered, setIsRendered] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
 
@@ -39,9 +39,9 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
       />
 
       {/* Dialog Box */}
-      <div className={`relative bg-white rounded-3xl shadow-2xl w-full ${maxWidth} overflow-hidden transform transition-all duration-300 border border-slate-100 z-10 my-8 ${isVisible ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 translate-y-4'}`}>
+      <div className={`relative ${bgClassName} rounded-3xl shadow-2xl w-full ${maxWidth} overflow-hidden transform transition-all duration-300 border z-10 my-8 ${isVisible ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 translate-y-4'}`}>
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-b border-slate-100 bg-slate-50/70 gap-3">
+        <div className={`flex items-center justify-between px-6 py-3.5 border-b ${headerClassName} gap-3`}>
           <h3 className="text-base sm:text-lg font-bold text-slate-900 truncate">{title}</h3>
           <div className="flex items-center gap-2 shrink-0">
             {headerActions}

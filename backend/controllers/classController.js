@@ -50,7 +50,7 @@ function canDeleteClass(classRow) {
 }
 
 export async function listClasses(req, res) {
-  const { academicYearId, trackId, status } = req.query;
+  const { academicYearId, trackId, status, search } = req.query;
 
   try {
     let sql = `
@@ -60,14 +60,25 @@ export async function listClasses(req, res) {
         t.code AS track_code,
         t.name_ar AS track_name_ar,
         t.name_en AS track_name_en,
+        sub.code AS subject_code,
+        sub.name_ar AS subject_name_ar,
+        sub.name_en AS subject_name_en,
+        sub.name_fr AS subject_name_fr,
+        sub.color_code AS subject_color_code,
         CONCAT(tea.first_name, ' ', tea.last_name) AS homeroom_teacher_name,
         tea.phone AS homeroom_teacher_phone,
-        COUNT(s.id) AS enrolled_students_count
+        COALESCE(sc.cnt, 0) AS enrolled_students_count
       FROM classes c
       JOIN academic_years y ON c.academic_year_id = y.id
       JOIN academic_tracks t ON c.academic_track_id = t.id
+      LEFT JOIN subjects sub ON c.subject_id = sub.id
       LEFT JOIN teachers tea ON c.homeroom_teacher_id = tea.id
-      LEFT JOIN students s ON s.current_class_id = c.id AND s.status = 'ACTIVE'
+      LEFT JOIN (
+        SELECT current_class_id, COUNT(*) AS cnt
+        FROM students
+        WHERE status = 'ACTIVE' AND current_class_id IS NOT NULL
+        GROUP BY current_class_id
+      ) sc ON sc.current_class_id = c.id
       WHERE 1=1
     `;
     const params = [];
@@ -84,9 +95,25 @@ export async function listClasses(req, res) {
       sql += " AND c.status = ?";
       params.push(status);
     }
+    if (search) {
+      sql += ` AND (
+        c.name LIKE ?
+        OR c.matricule LIKE ?
+        OR c.grade_level LIKE ?
+        OR c.section LIKE ?
+        OR c.classroom LIKE ?
+        OR t.name_ar LIKE ?
+        OR t.name_en LIKE ?
+        OR sub.name_ar LIKE ?
+        OR sub.name_en LIKE ?
+        OR sub.name_fr LIKE ?
+        OR CONCAT(tea.first_name, ' ', tea.last_name) LIKE ?
+      )`;
+      const term = `%${search}%`;
+      params.push(term, term, term, term, term, term, term, term, term, term, term);
+    }
 
-    sql +=
-      " GROUP BY c.id ORDER BY c.grade_level ASC, c.section ASC, c.name ASC";
+    sql += " ORDER BY c.grade_level ASC, c.section ASC, c.name ASC";
     const classes = await query(sql, params);
     res.json({ success: true, data: classes });
   } catch (err) {
@@ -105,12 +132,18 @@ export async function getClassById(req, res) {
         t.code AS track_code,
         t.name_ar AS track_name_ar,
         t.name_en AS track_name_en,
+        sub.code AS subject_code,
+        sub.name_ar AS subject_name_ar,
+        sub.name_en AS subject_name_en,
+        sub.name_fr AS subject_name_fr,
+        sub.color_code AS subject_color_code,
         CONCAT(tea.first_name, ' ', tea.last_name) AS homeroom_teacher_name,
         tea.phone AS homeroom_teacher_phone,
         COUNT(s.id) AS enrolled_students_count
       FROM classes c
       JOIN academic_years y ON c.academic_year_id = y.id
       JOIN academic_tracks t ON c.academic_track_id = t.id
+      LEFT JOIN subjects sub ON c.subject_id = sub.id
       LEFT JOIN teachers tea ON c.homeroom_teacher_id = tea.id
       LEFT JOIN students s ON s.current_class_id = c.id AND s.status = 'ACTIVE'
       WHERE c.id = ?
@@ -177,10 +210,11 @@ export async function createClass(req, res) {
     pricing_value,
     schedule_info,
     homeroom_teacher_id,
+    subject_id,
     classroom,
   } = req.body;
   const normalizedPricingType = normalizePricingType(pricing_type);
-  if (!academic_year_id || !academic_track_id || !name) {
+  if (!academic_year_id || !academic_track_id || !name || !subject_id) {
     return res.status(400).json({
       success: false,
       message: "يرجى ملء كافة بيانات القسم الإلزامية / Required fields missing",
@@ -190,16 +224,16 @@ export async function createClass(req, res) {
   try {
     const year = new Date().getFullYear();
     const [maxRow] = await query(
-      "SELECT COUNT(*) AS total FROM classes WHERE academic_year_id = ?",
-      [academic_year_id],
+      "SELECT COALESCE(MAX(CAST(SUBSTRING_INDEX(matricule, '-', -1) AS UNSIGNED)), 0) AS max_num FROM classes WHERE matricule LIKE ?",
+      [`GRP-${year}-%`],
     );
-    const nextNum = (maxRow.total + 1).toString().padStart(3, "0");
+    const nextNum = (Number(maxRow.max_num) + 1).toString().padStart(3, "0");
     const matricule = `GRP-${year}-${nextNum}`;
 
     const result = await query(
       `
-      INSERT INTO classes (matricule, academic_year_id, academic_track_id, name, grade_level, section, capacity, pricing_type, pricing_value, schedule_info, homeroom_teacher_id, classroom, status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO classes (matricule, academic_year_id, academic_track_id, name, grade_level, section, capacity, pricing_type, pricing_value, schedule_info, homeroom_teacher_id, subject_id, classroom, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
       [
         matricule,
@@ -213,6 +247,7 @@ export async function createClass(req, res) {
         pricing_value || 0,
         schedule_info || null,
         homeroom_teacher_id || null,
+        subject_id ? Number(subject_id) : null,
         classroom || null,
         "PENDING",
       ],
@@ -249,6 +284,7 @@ export async function updateClass(req, res) {
     pricing_value,
     schedule_info,
     homeroom_teacher_id,
+    subject_id,
     classroom,
     status,
   } = req.body;
@@ -274,7 +310,7 @@ export async function updateClass(req, res) {
     await query(
       `
       UPDATE classes 
-      SET name = ?, grade_level = ?, section = ?, capacity = ?, pricing_type = ?, pricing_value = ?, schedule_info = ?, homeroom_teacher_id = ?, classroom = ?, status = ?
+      SET name = ?, grade_level = ?, section = ?, capacity = ?, pricing_type = ?, pricing_value = ?, schedule_info = ?, homeroom_teacher_id = ?, subject_id = ?, classroom = ?, status = ?
       WHERE id = ?
     `,
       [
@@ -286,6 +322,7 @@ export async function updateClass(req, res) {
         pricing_value ?? existingClass.pricing_value ?? 0,
         schedule_info ?? existingClass.schedule_info ?? null,
         homeroom_teacher_id ?? existingClass.homeroom_teacher_id ?? null,
+        subject_id !== undefined ? (subject_id ? Number(subject_id) : null) : (existingClass.subject_id ?? null),
         classroom ?? existingClass.classroom ?? null,
         nextStatus,
         id,
@@ -340,6 +377,7 @@ export async function deleteClass(req, res) {
     }
 
     await query("DELETE FROM classes WHERE id = ?", [id]);
+
     await logAudit(
       req.user?.id,
       req.deviceId,

@@ -118,7 +118,28 @@ export async function getConsolidatedLedger({ type, studentId, search, startDate
   return items;
 }
 
-export async function getFinancialKPIs() {
+export async function getFinancialKPIs({ startDate, endDate } = {}) {
+  const buildDateFilter = (col) => {
+    const clauses = [];
+    const params = [];
+    if (startDate) {
+      clauses.push(`${col} >= ?`);
+      params.push(startDate);
+    }
+    if (endDate) {
+      clauses.push(`${col} <= ?`);
+      params.push(endDate);
+    }
+    return {
+      where: clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '',
+      params,
+    };
+  };
+
+  const tuitionDate = buildDateFilter('payment_date');
+  const storeDate = buildDateFilter('DATE(created_at)');
+  const cashDate = buildDateFilter('DATE(transaction_date)');
+
   // 1. Tuition stats
   const [tuitionStats] = await query(`
     SELECT 
@@ -126,7 +147,8 @@ export async function getFinancialKPIs() {
       IFNULL(SUM(remaining_debt), 0) AS total_tuition_debt,
       COUNT(id) AS total_tuition_receipts
     FROM payments
-  `);
+    ${tuitionDate.where}
+  `, tuitionDate.params);
 
   // 2. Store POS stats
   const [storeStats] = await query(`
@@ -135,7 +157,8 @@ export async function getFinancialKPIs() {
       IFNULL(SUM(remaining_debt), 0) AS total_store_debt,
       COUNT(id) AS total_store_invoices
     FROM product_sales
-  `);
+    ${storeDate.where}
+  `, storeDate.params);
 
   // 3. Petty Cash stats
   const [cashStats] = await query(`
@@ -143,7 +166,8 @@ export async function getFinancialKPIs() {
       IFNULL(SUM(CASE WHEN transaction_type = 'INCOME' THEN amount ELSE 0 END), 0) AS total_cash_income,
       IFNULL(SUM(CASE WHEN transaction_type = 'EXPENSE' THEN amount ELSE 0 END), 0) AS total_cash_expense
     FROM cash_transactions
-  `);
+    ${cashDate.where}
+  `, cashDate.params);
 
   const totalPaid = Number(tuitionStats.total_tuition_paid) + Number(storeStats.total_store_paid) + Number(cashStats.total_cash_income);
   const totalDebt = Number(tuitionStats.total_tuition_debt) + Number(storeStats.total_store_debt);

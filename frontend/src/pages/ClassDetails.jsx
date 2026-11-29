@@ -79,6 +79,9 @@ export default function ClassDetails() {
   const [roster, setRoster] = useState([]);
   const [teachers, setTeachers] = useState([]);
   const [rooms, setRooms] = useState([]);
+  const [allSubjects, setAllSubjects] = useState([]);
+  const [subjectSearch, setSubjectSearch] = useState('');
+  const [isSubjectDropdownOpen, setIsSubjectDropdownOpen] = useState(false);
   const [daySchedule, setDaySchedule] = useState(createDefaultDaySchedule());
   const [loading, setLoading] = useState(true);
 
@@ -105,7 +108,17 @@ export default function ClassDetails() {
     fetchClassDetails();
     fetchTeachers();
     fetchRooms();
+    fetchSubjects();
   }, [id]);
+
+  const fetchSubjects = async () => {
+    try {
+      const res = await api.get('/teachers/subjects');
+      if (res.success) setAllSubjects(res.data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   const fetchRooms = async () => {
     try {
@@ -283,11 +296,18 @@ export default function ClassDetails() {
         capacity: classInfo.capacity,
         classroom: classInfo.classroom || '',
         homeroom_teacher_id: classInfo.homeroom_teacher_id || '',
+        subject_id: classInfo.subject_id || '',
         pricing_type: classInfo.pricing_type || 'MONTH_BASED',
         pricing_value: classInfo.pricing_value || 0,
         schedule_info: classInfo.schedule_info || '',
         status: classInfo.status
       });
+      setSubjectSearch(
+        classInfo.subject_name_ar
+          ? (isRTL ? classInfo.subject_name_ar : (classInfo.subject_name_fr || classInfo.subject_name_en || classInfo.subject_name_ar))
+          : ''
+      );
+      setIsSubjectDropdownOpen(false);
       setIsEditModalOpen(true);
     }
   };
@@ -296,17 +316,21 @@ export default function ClassDetails() {
     if (!editForm) return;
     const track = tracks.find(t => String(t.id) === String(editForm.academic_track_id));
     const trackName = track ? (isRTL ? track.name_ar : (track.name_fr || track.name_en || track.name_ar)) : '';
-    const grade = editForm.grade_level ? editForm.grade_level : '';
-    const section = editForm.section ? ' - ' + editForm.section : '';
-    const generated = `${trackName} - ${grade}${section}`.replace(/^ - | - $/g, '').trim();
+    const sub = allSubjects.find(s => String(s.id) === String(editForm.subject_id));
+    const subjectName = sub ? (isRTL ? sub.name_ar : (sub.name_fr || sub.name_en || sub.name_ar)) : '';
+    const generated = [trackName, editForm.grade_level, subjectName, editForm.section].filter(Boolean).join(' - ');
     if (generated && generated !== editForm.name) {
       setEditForm(prev => ({ ...prev, name: generated }));
     }
-  }, [editForm?.academic_track_id, editForm?.grade_level, editForm?.section, tracks, isRTL]);
+  }, [editForm?.academic_track_id, editForm?.grade_level, editForm?.subject_id, editForm?.section, tracks, allSubjects, isRTL]);
 
   const handleUpdateClass = async (e) => {
     e.preventDefault();
     try {
+      if (!editForm.subject_id) {
+        toast.warning(t('classes.validation_subject_required'));
+        return;
+      }
       const hasEmptyRoom = Object.values(daySchedule).some(config => config?.enabled && !config.room?.trim());
       if (hasEmptyRoom) {
         toast.warning(t('classes.validation_room_empty', 'الرجاء تحديد قاعة لكل يوم دراسي / Please assign a room for all active days.'));
@@ -421,7 +445,7 @@ export default function ClassDetails() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-4 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-4 lg:grid-cols-3 gap-6 items-start">
         {/* Left Column: Class Info */}
         <div className="xl:col-span-1 lg:col-span-1 space-y-6">
           {/* Main Info Card */}
@@ -446,6 +470,15 @@ export default function ClassDetails() {
               <div>
                 <span className="block text-xs text-slate-500 mb-1">{t('classes.academic_year_label')}</span>
                 <span className="font-bold text-slate-800">{classInfo.academic_year_name}</span>
+              </div>
+
+              <div>
+                <span className="block text-xs text-slate-500 mb-1">{t('classes.subject_taught')}</span>
+                <span className="font-bold text-slate-800">
+                  {classInfo.subject_name_ar
+                    ? (isRTL ? classInfo.subject_name_ar : (classInfo.subject_name_fr || classInfo.subject_name_en || classInfo.subject_name_ar))
+                    : <span className="text-slate-400 italic">{t('classes.no_subjects_assigned')}</span>}
+                </span>
               </div>
 
               <div className="pt-4 border-t border-slate-100">
@@ -525,8 +558,8 @@ export default function ClassDetails() {
         </div>
 
         {/* Right Column: Roster */}
-        <div className="xl:col-span-3 lg:col-span-2">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-[600px]">
+        <div className="xl:col-span-3 lg:col-span-2 self-stretch">
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-full min-h-[520px]">
             <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <h3 className="font-black text-slate-800 flex items-center gap-2">
                 <Users className="w-5 h-5 text-emerald-600" />
@@ -552,7 +585,7 @@ export default function ClassDetails() {
                   <thead className="bg-slate-50 text-slate-600 text-xs uppercase font-bold sticky top-0 z-10 shadow-sm">
                     <tr>
                       <th className="px-4 py-3">{t('students.col_matricule')}</th>
-                      <th className="px-4 py-3">{t('students.col_name')}</th>
+                      <th className="px-4 py-3 min-w-[220px]">{t('students.col_name')}</th>
                       <th className="px-4 py-3">{t('students.col_gender')}</th>
                       <th className="px-4 py-3">{t('students.parent_name')}</th>
                       <th className="px-4 py-3">{t('students.parent_phone')}</th>
@@ -569,9 +602,11 @@ export default function ClassDetails() {
                             {student.matricule}
                           </Link>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 min-w-[220px]">
                           <Link to={`/students/${student.id}`} className="font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">
-                            {language === 'ar' ? `${student.first_name_ar} ${student.last_name_ar}` : `${student.first_name_en} ${student.last_name_en}`}
+                            {language === 'ar'
+                              ? `${student.first_name_ar || ''} ${student.last_name_ar || ''}`.trim() || '-'
+                              : `${student.first_name_en || student.first_name_ar || ''} ${student.last_name_en || student.last_name_ar || ''}`.trim() || '-'}
                           </Link>
                         </td>
                         <td className="px-4 py-3 text-xs text-slate-600">
@@ -702,6 +737,76 @@ export default function ClassDetails() {
                   onChange={e => setEditForm({ ...editForm, grade_level: e.target.value })}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                 />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">{t('classes.subject_taught')} *</label>
+                {(() => {
+                  const trackSubjects = editForm.academic_track_id
+                    ? allSubjects.filter(s => String(s.academic_track_id) === String(editForm.academic_track_id))
+                    : allSubjects;
+                  const availableSubjects = trackSubjects.length > 0 ? trackSubjects : allSubjects;
+                  const filteredSubjects = availableSubjects.filter((sub) => {
+                    if (!subjectSearch) return true;
+                    const q = subjectSearch.toLowerCase();
+                    return (
+                      sub.name_ar?.toLowerCase().includes(q) ||
+                      sub.name_en?.toLowerCase().includes(q) ||
+                      sub.name_fr?.toLowerCase().includes(q) ||
+                      sub.code?.toLowerCase().includes(q)
+                    );
+                  });
+                  return (
+                    <div className="relative">
+                      <input
+                        type="text"
+                        required
+                        value={subjectSearch}
+                        onFocus={() => setIsSubjectDropdownOpen(true)}
+                        onBlur={() => setTimeout(() => setIsSubjectDropdownOpen(false), 200)}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          setSubjectSearch(value);
+                          setIsSubjectDropdownOpen(true);
+                          const q = value.trim().toLowerCase();
+                          const matched = availableSubjects.find((s) =>
+                            s.name_ar?.toLowerCase() === q ||
+                            s.name_en?.toLowerCase() === q ||
+                            s.name_fr?.toLowerCase() === q
+                          );
+                          setEditForm({ ...editForm, subject_id: matched ? String(matched.id) : '' });
+                        }}
+                        placeholder={t('classes.select_subject')}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                      />
+                      {isSubjectDropdownOpen && (
+                        <div className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-60 overflow-y-auto">
+                          {filteredSubjects.map((sub) => {
+                            const label = isRTL ? sub.name_ar : (sub.name_fr || sub.name_en || sub.name_ar);
+                            return (
+                              <div
+                                key={sub.id}
+                                onClick={() => {
+                                  setSubjectSearch(label);
+                                  setEditForm({ ...editForm, subject_id: String(sub.id) });
+                                  setIsSubjectDropdownOpen(false);
+                                }}
+                                className="flex items-center justify-between p-2.5 hover:bg-slate-50 cursor-pointer border-b border-slate-100 last:border-0"
+                              >
+                                <span className="text-sm font-bold text-slate-700">{label}</span>
+                                {sub.code && (
+                                  <span className="text-[10px] font-mono font-bold text-slate-400">{sub.code}</span>
+                                )}
+                              </div>
+                            );
+                          })}
+                          {filteredSubjects.length === 0 && (
+                            <div className="p-3 text-xs text-slate-400 text-center">{t('classes.no_subjects_available')}</div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
               <div>
                 <label className="block font-bold text-slate-700 mb-1">{t('classes.section_label', 'Group N°')} *</label>
@@ -925,7 +1030,9 @@ export default function ClassDetails() {
               <option value="">{t('classes.select_student_placeholder', 'ابحث عن تلميذ...')}</option>
               {allStudents.map(s => {
                 const isAlready = roster.some(r => String(r.id) === String(s.id));
-                const stName = language === 'ar' ? `${s.first_name_ar} ${s.last_name_ar}` : `${s.first_name_en} ${s.last_name_en}`;
+                const stName = language === 'ar'
+                  ? `${s.first_name_ar || ''} ${s.last_name_ar || ''}`.trim()
+                  : `${s.first_name_en || s.first_name_ar || ''} ${s.last_name_en || s.last_name_ar || ''}`.trim();
                 const photoUrl = s.photo_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(stName)}&background=10b981&color=fff`;
                 const searchString = `${s.first_name_ar} ${s.last_name_ar} ${s.first_name_en} ${s.last_name_en} ${s.matricule}`;
                 return (

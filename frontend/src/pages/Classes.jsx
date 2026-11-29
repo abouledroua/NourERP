@@ -92,7 +92,9 @@ export default function Classes() {
 
   const [classes, setClasses] = useState([]);
   const [teachers, setTeachers] = useState([]);
+  const [subjects, setSubjects] = useState([]);
   const [teacherSearch, setTeacherSearch] = useState('');
+  const [subjectSearch, setSubjectSearch] = useState('');
   const [roomSearch, setRoomSearch] = useState('');
   const [daySchedule, setDaySchedule] = useState(createDefaultDaySchedule());
   const [loading, setLoading] = useState(true);
@@ -102,6 +104,7 @@ export default function Classes() {
   const [isRoomsModalOpen, setIsRoomsModalOpen] = useState(false);
   const [isTeachersModalOpen, setIsTeachersModalOpen] = useState(false);
   const [isTeacherDropdownOpen, setIsTeacherDropdownOpen] = useState(false);
+  const [isSubjectDropdownOpen, setIsSubjectDropdownOpen] = useState(false);
   const [activeRoomDropdown, setActiveRoomDropdown] = useState(null);
   const [rooms, setRooms] = useState([]);
   const [addModalSeed, setAddModalSeed] = useState(0);
@@ -126,34 +129,50 @@ export default function Classes() {
 
   // List Filter & Pagination
   const [listSearch, setListSearch] = useState('');
+  const [trackFilter, setTrackFilter] = useState('');
+  const [subjectFilter, setSubjectFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [showArchived, setShowArchived] = useState(false);
   const [gradeFilter, setGradeFilter] = useState('');
   const [teacherFilter, setTeacherFilter] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 12;
 
   const filteredClasses = classes.filter(cls => {
-      if (gradeFilter && cls.grade_level !== gradeFilter) return false;
-      const teacherName = cls.homeroom_teacher_name || '';
-      if (teacherFilter && teacherName !== teacherFilter) return false;
-      if (!listSearch) return true;
-      const q = listSearch.toLowerCase();
-      return (
-        cls.name?.toLowerCase().includes(q) ||
-        cls.track_name_ar?.toLowerCase().includes(q) ||
-        cls.grade_level?.toLowerCase().includes(q) ||
-        teacherName.toLowerCase().includes(q)
-      );
-    });
+    if (!showArchived && cls.status === 'ARCHIVED') return false;
+    if (trackFilter && String(cls.academic_track_id) !== String(trackFilter)) return false;
+    if (subjectFilter && String(cls.subject_id) !== String(subjectFilter)) return false;
+    if (statusFilter && cls.status !== statusFilter) return false;
+    if (gradeFilter && cls.grade_level !== gradeFilter) return false;
+    const teacherName = cls.homeroom_teacher_name || '';
+    if (teacherFilter && teacherName !== teacherFilter) return false;
+    if (!listSearch) return true;
+    const q = listSearch.toLowerCase();
+    return (
+      cls.name?.toLowerCase().includes(q) ||
+      cls.matricule?.toLowerCase().includes(q) ||
+      cls.track_name_ar?.toLowerCase().includes(q) ||
+      cls.track_name_en?.toLowerCase().includes(q) ||
+      cls.grade_level?.toLowerCase().includes(q) ||
+      cls.section?.toLowerCase().includes(q) ||
+      cls.classroom?.toLowerCase().includes(q) ||
+      cls.schedule_info?.toLowerCase().includes(q) ||
+      teacherName.toLowerCase().includes(q) ||
+      cls.subject_name_ar?.toLowerCase().includes(q) ||
+      cls.subject_name_en?.toLowerCase().includes(q) ||
+      cls.subject_name_fr?.toLowerCase().includes(q)
+    );
+  });
   const totalPages = Math.max(1, Math.ceil(filteredClasses.length / itemsPerPage));
   const paginatedClasses = filteredClasses.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   useEffect(() => {
-      setCurrentPage(1);
-    }, [listSearch, gradeFilter, teacherFilter]);
+    setCurrentPage(1);
+  }, [listSearch, trackFilter, subjectFilter, statusFilter, showArchived, gradeFilter, teacherFilter]);
 
   const getEmptyClassForm = () => ({
     name: '',
-    academic_track_id: tracks[0]?.id || '',
+    academic_track_id: '',
     grade_level: '',
     section: '',
     capacity: 30,
@@ -162,7 +181,8 @@ export default function Classes() {
     academic_year_id: activeYear?.id || '',
     pricing_type: 'MONTH_BASED',
     pricing_value: 5000,
-    schedule_info: ''
+    schedule_info: '',
+    subject_id: ''
   });
 
   // New Class Form
@@ -170,6 +190,7 @@ export default function Classes() {
 
   const resetNewClassForm = () => {
     setTeacherSearch('');
+    setSubjectSearch('');
     setRoomSearch('');
     setDaySchedule(createDefaultDaySchedule());
     setNewClass(getEmptyClassForm());
@@ -178,16 +199,15 @@ export default function Classes() {
   useEffect(() => {
     const track = tracks.find(t => String(t.id) === String(newClass.academic_track_id));
     const trackName = track ? (isRTL ? track.name_ar : (track.name_fr || track.name_en || track.name_ar)) : '';
+    const sub = subjects.find(s => String(s.id) === String(newClass.subject_id));
+    const subjectName = sub ? (isRTL ? sub.name_ar : (sub.name_fr || sub.name_en || sub.name_ar)) : '';
 
-    const parts = [trackName];
-    if (newClass.grade_level) parts.push(newClass.grade_level);
-    if (newClass.section) parts.push(newClass.section);
-
+    const parts = [trackName, newClass.grade_level, subjectName, newClass.section];
     const generated = parts.filter(Boolean).join(' - ');
     if (generated && generated !== newClass.name) {
       setNewClass(prev => ({ ...prev, name: generated }));
     }
-  }, [newClass.academic_track_id, newClass.grade_level, newClass.section, tracks, isRTL]);
+  }, [newClass.academic_track_id, newClass.grade_level, newClass.subject_id, newClass.section, tracks, subjects, isRTL]);
 
   const openAddModal = () => {
     setAddModalSeed((prev) => prev + 1);
@@ -249,10 +269,20 @@ export default function Classes() {
     }
   };
 
+  const fetchSubjects = async () => {
+    try {
+      const res = await api.get('/teachers/subjects');
+      if (res.success) setSubjects(res.data);
+    } catch (err) {
+      console.error('[SUBJECTS] Error:', err);
+    }
+  };
+
   useEffect(() => {
     fetchClasses();
     fetchTeachers();
     fetchRooms();
+    fetchSubjects();
   }, []);
 
 
@@ -277,6 +307,14 @@ export default function Classes() {
   const handleCreateClass = async (e) => {
     e.preventDefault();
     try {
+      if (!newClass.academic_track_id) {
+        toast.warning(t('classes.select_track'));
+        return;
+      }
+      if (!newClass.subject_id) {
+        toast.warning(t('classes.validation_subject_required'));
+        return;
+      }
       const hasEmptyRoom = Object.values(daySchedule).some(config => config?.enabled && !config.room?.trim());
       if (hasEmptyRoom) {
         toast.warning(t('classes.validation_room_empty', 'الرجاء تحديد قاعة لكل يوم دراسي / Please assign a room for all active days.'));
@@ -303,6 +341,25 @@ export default function Classes() {
   const handleStatusChange = async (cls, nextStatus) => {
     const allowedTransition = getNextStatus(cls.status, nextStatus);
     if (!allowedTransition) return;
+
+    const actionLabel =
+      nextStatus === 'ACTIVE'
+        ? (cls.status === 'STOPPED' ? t('classes.restart_group', 'إعادة تشغيل الفوج') : t('classes.start_group', 'تشغيل الفوج'))
+        : nextStatus === 'STOPPED'
+          ? t('classes.stop_group', 'إيقاف الفوج')
+          : nextStatus === 'ARCHIVED'
+            ? t('classes.archive_group', 'أرشفة الفوج')
+            : getClassStatusLabels(nextStatus, t);
+
+    const confirmed = await confirm({
+      title: actionLabel,
+      message: `${t('dialog.confirm_status_change_msg', 'هل أنت متأكد من تغيير حالة الفوج')} "${cls.name}" ${t('common.to', 'إلى')} "${getClassStatusLabels(nextStatus, t)}"؟`,
+      confirmText: actionLabel,
+      cancelText: t('dialog.cancel_btn', 'إلغاء'),
+      type: 'warning',
+    });
+
+    if (!confirmed) return;
 
     try {
       const res = await api.put(`/classes/${cls.id}`, {
@@ -431,47 +488,125 @@ export default function Classes() {
       </div>
 
       {/* Filter and Search Bar */}
-        <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-xs grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="relative">
-            <div className="absolute inset-y-0 right-0 rtl:right-0 ltr:left-0 pr-3.5 rtl:pr-3.5 ltr:pl-3.5 flex items-center pointer-events-none text-slate-400">
-              <Search className="w-4 h-4" />
-            </div>
-            <input
-              type="text"
-              value={listSearch}
-              onChange={(e) => setListSearch(e.target.value)}
-              placeholder={t('classes.search_placeholder', 'بحث بالاسم، المستوى، الأستاذ... / Search...')}
-              className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 rtl:pr-10 ltr:pl-10 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
-            />
+      <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-xs grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 items-center">
+        <div className="relative lg:col-span-1">
+          <div className="absolute inset-y-0 right-0 rtl:right-0 ltr:left-0 pr-3.5 rtl:pr-3.5 ltr:pl-3.5 flex items-center pointer-events-none text-slate-400">
+            <Search className="w-4 h-4" />
           </div>
-          <div className="min-w-[150px]">
-            <CustomSelect
-              value={gradeFilter}
-              onChange={e => setGradeFilter(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-            >
-              <option value="">{t('common.all_grades', 'كل المستويات')}</option>
-              {[...new Set(classes.map(c => c.grade_level).filter(Boolean))].sort().map(g => (
-                <option key={g} value={g}>{g}</option>
-              ))}
-            </CustomSelect>
-          </div>
-          <div className="min-w-[150px]">
-            <CustomSelect
-              value={teacherFilter}
-              onChange={e => setTeacherFilter(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-            >
-              <option value="">{t('common.all_teachers', 'كل الأساتذة')}</option>
-              {teachers.map(tItem => (
-                <option key={tItem.id} value={tItem.first_name + ' ' + tItem.last_name}>{tItem.first_name} {tItem.last_name}</option>
-              ))}
-            </CustomSelect>
-          </div>
+          <input
+            type="text"
+            value={listSearch}
+            onChange={(e) => setListSearch(e.target.value)}
+            placeholder={t('classes.search_placeholder', 'بحث بالاسم، الرمز، القاعة، الأستاذ... / Search...')}
+            className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 rtl:pr-10 ltr:pl-10 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+          />
         </div>
+        <div>
+          <CustomSelect
+            value={statusFilter}
+            onChange={e => setStatusFilter(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+          >
+            <option value="">{t('classes.all_status', 'كل الحالات / All Statuses')}</option>
+            <option value="PENDING">{getClassStatusLabels('PENDING', t)}</option>
+            <option value="ACTIVE">{getClassStatusLabels('ACTIVE', t)}</option>
+            <option value="STOPPED">{getClassStatusLabels('STOPPED', t)}</option>
+          </CustomSelect>
+        </div>
+        <div>
+          <CustomSelect
+            searchable
+            value={trackFilter}
+            onChange={e => setTrackFilter(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+          >
+            <option value="">{t('classes.all_tracks', 'كل الأطوار / All Tracks')}</option>
+            {tracks.map(tr => (
+              <option key={tr.id} value={tr.id}>{isRTL ? tr.name_ar : (tr.name_fr || tr.name_en || tr.name_ar)}</option>
+            ))}
+          </CustomSelect>
+        </div>
+        <div>
+          <CustomSelect
+            searchable
+            value={subjectFilter}
+            onChange={e => setSubjectFilter(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+          >
+            <option value="">{t('classes.all_subjects')}</option>
+            {subjects.map(sub => (
+              <option key={sub.id} value={sub.id}>{isRTL ? sub.name_ar : (sub.name_fr || sub.name_en || sub.name_ar)}</option>
+            ))}
+          </CustomSelect>
+        </div>
+        <div>
+          <CustomSelect
+            searchable
+            value={gradeFilter}
+            onChange={e => setGradeFilter(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+          >
+            <option value="">{t('common.all_grades', 'كل المستويات')}</option>
+            {[...new Set(classes.map(c => c.grade_level).filter(Boolean))].sort().map(g => (
+              <option key={g} value={g}>{g}</option>
+            ))}
+          </CustomSelect>
+        </div>
+        <div>
+          <CustomSelect
+            searchable
+            value={teacherFilter}
+            onChange={e => setTeacherFilter(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+          >
+            <option value="">{t('common.all_teachers', 'كل الأساتذة')}</option>
+            {teachers.map(tItem => (
+              <option key={tItem.id} value={tItem.first_name + ' ' + tItem.last_name}>{tItem.first_name} {tItem.last_name}</option>
+            ))}
+          </CustomSelect>
+        </div>
+        <label className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 text-xs font-bold text-slate-700 cursor-pointer select-none hover:bg-slate-100/80 transition-colors">
+          <input
+            type="checkbox"
+            checked={showArchived}
+            onChange={(e) => setShowArchived(e.target.checked)}
+            className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+          />
+          <span className="truncate">{getClassStatusLabels('ARCHIVED', t)}</span>
+        </label>
+      </div>
 
       {/* Class Cards Grid */}
-      {filteredClasses.length === 0 ? (
+      {loading ? (
+        <div className="space-y-6">
+          <div className="bg-white rounded-3xl p-8 border border-slate-200/80 shadow-xs text-center text-slate-500">
+            <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-2.5" />
+            <span className="text-xs font-bold">{t('common.loading', 'جاري التحميل... / Loading...')}</span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs animate-pulse space-y-4">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="h-4 bg-slate-200 rounded-lg w-20" />
+                    <div className="h-4 bg-slate-200 rounded-lg w-16" />
+                  </div>
+                  <div className="h-6 bg-slate-200 rounded-xl w-3/4" />
+                  <div className="h-3 bg-slate-200 rounded-lg w-1/2" />
+                </div>
+                <div className="space-y-2 pt-2 border-t border-slate-100">
+                  <div className="h-3 bg-slate-200 rounded-lg w-full" />
+                  <div className="h-2.5 bg-slate-200 rounded-full w-full" />
+                </div>
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                  <div className="h-4 bg-slate-200 rounded-lg w-28" />
+                  <div className="h-8 bg-slate-200 rounded-xl w-20" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : filteredClasses.length === 0 ? (
         <div className="bg-white border border-dashed border-slate-300 rounded-3xl p-10 text-center shadow-xs">
           <div className="text-slate-400 mb-2">
             <School className="w-10 h-10 mx-auto" />
@@ -487,18 +622,44 @@ export default function Classes() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {paginatedClasses.map((cls) => {
             const occupancy = cls.capacity > 0 ? Math.min(100, Math.round((cls.enrolled_students_count / cls.capacity) * 100)) : 0;
+            const statusCardStyles = {
+              ACTIVE: {
+                card: 'bg-emerald-50/70 border-emerald-200',
+                track: 'bg-emerald-100/80 text-emerald-800',
+                badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+              },
+              PENDING: {
+                card: 'bg-sky-50/70 border-sky-200',
+                track: 'bg-sky-100/80 text-sky-800',
+                badge: 'bg-sky-100 text-sky-800 border-sky-200',
+              },
+              STOPPED: {
+                card: 'bg-rose-50/70 border-rose-200',
+                track: 'bg-rose-100/80 text-rose-800',
+                badge: 'bg-rose-100 text-rose-800 border-rose-200',
+              },
+              ARCHIVED: {
+                card: 'bg-[#f6efe6] border-[#decab1]',
+                track: 'bg-[#eadbc8] text-[#5c4024]',
+                badge: 'bg-[#eadbc8] text-[#6b4c2a] border-[#d6be9f]',
+              },
+            };
+            const theme = statusCardStyles[cls.status] || {
+              card: 'bg-white border-slate-200/80',
+              track: 'bg-slate-100 text-slate-700',
+              badge: 'bg-slate-100 text-slate-700 border-slate-200',
+            };
             return (
-              <div key={cls.id} className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between space-y-4">
+              <div
+                key={cls.id}
+                className={`rounded-3xl p-6 border shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between space-y-4 ${theme.card}`}
+              >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-black bg-slate-100 text-slate-700">
+                    <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-black ${theme.track}`}>
                       {cls.track_name_ar}
                     </span>
-                    <span className={`px-2.5 py-1 rounded-lg text-[10px] font-black border ${cls.status === 'PENDING' ? 'bg-amber-50 text-amber-700 border-amber-200' :
-                      cls.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-                        cls.status === 'STOPPED' ? 'bg-rose-50 text-rose-700 border-rose-200' :
-                          'bg-slate-100 text-slate-700 border-slate-200'
-                      }`}>
+                    <span className={`px-2.5 py-1 rounded-lg text-[10px] font-black border ${theme.badge}`}>
                       {getClassStatusLabels(cls.status, t)}
                     </span>
                   </div>
@@ -511,6 +672,13 @@ export default function Classes() {
                   <p className="text-xs text-slate-500">
                     {t('classes.grade_level_label')}: <strong className="text-slate-700">{cls.grade_level}</strong> | {t('classes.section_label', 'Group N°')}: <strong className="text-slate-700">{cls.section}</strong>
                   </p>
+                  {cls.subject_name_ar && (
+                    <div className="pt-1">
+                      <span className="inline-block px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-white/80 text-slate-700 border border-slate-200/80">
+                        {isRTL ? cls.subject_name_ar : (cls.subject_name_fr || cls.subject_name_en || cls.subject_name_ar)}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Occupancy Progress */}
@@ -602,25 +770,32 @@ export default function Classes() {
       )}
 
       {/* Pagination */}
-      <div className="flex items-center justify-center gap-2 mt-6">
-          <button
-            disabled={currentPage === 1}
-            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold transition-colors"
-          >
-            {t('common.prev', 'السابق / Prev')}
-          </button>
-          <span className="text-xs font-bold text-slate-600 px-2">
-            {currentPage} / {totalPages}
-          </span>
-          <button
-            disabled={currentPage === totalPages}
-            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold transition-colors"
-          >
-            {t('common.next', 'التالي / Next')}
-          </button>
+      {!loading && filteredClasses.length > 0 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-6 px-2">
+          <div className="text-xs font-bold text-slate-500">
+            {t('common.total', 'المجموع')}: {filteredClasses.length} {t('classes.title', 'الأفواج / Groups')}
+          </div>
+          <div className="flex items-center justify-center gap-2">
+            <button
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold transition-colors"
+            >
+              {t('common.prev', 'السابق / Prev')}
+            </button>
+            <span className="text-xs font-bold text-slate-600 px-2">
+              {currentPage} / {totalPages}
+            </span>
+            <button
+              disabled={currentPage === totalPages}
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold transition-colors"
+            >
+              {t('common.next', 'التالي / Next')}
+            </button>
+          </div>
         </div>
+      )}
 
       {/* =========================================================================
           MODAL: CREATE NEW CLASS
@@ -668,10 +843,11 @@ export default function Classes() {
             <div>
               <label className="block font-bold text-slate-700 mb-1">{t('classes.academic_track')} *</label>
               <CustomSelect
+                required
                 value={newClass.academic_track_id}
                 onChange={e => setNewClass({ ...newClass, academic_track_id: e.target.value })}
                 options={tracks.map(tr => ({ value: tr.id, label: isRTL ? tr.name_ar : (tr.name_fr || tr.name_en || tr.name_ar) }))}
-                placeholder={t('classes.academic_track')}
+                placeholder={t('classes.select_track')}
               />
             </div>
             <div>
@@ -684,6 +860,84 @@ export default function Classes() {
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">{t('classes.subject_taught')} *</label>
+            {(() => {
+              const trackSubjects = newClass.academic_track_id
+                ? subjects.filter(s => String(s.academic_track_id) === String(newClass.academic_track_id))
+                : subjects;
+              const availableSubjects = trackSubjects.length > 0 ? trackSubjects : subjects;
+              const filteredSubjects = availableSubjects.filter((sub) => {
+                if (!subjectSearch) return true;
+                const q = subjectSearch.toLowerCase();
+                return (
+                  sub.name_ar?.toLowerCase().includes(q) ||
+                  sub.name_en?.toLowerCase().includes(q) ||
+                  sub.name_fr?.toLowerCase().includes(q) ||
+                  sub.code?.toLowerCase().includes(q)
+                );
+              });
+              return (
+                <div className="relative">
+                  <input
+                    type="text"
+                    required
+                    value={subjectSearch}
+                    onFocus={() => setIsSubjectDropdownOpen(true)}
+                    onBlur={() => setTimeout(() => setIsSubjectDropdownOpen(false), 200)}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setSubjectSearch(value);
+                      setIsSubjectDropdownOpen(true);
+
+                      const q = value.trim().toLowerCase();
+                      const matched = availableSubjects.find((s) =>
+                        s.name_ar?.toLowerCase() === q ||
+                        s.name_en?.toLowerCase() === q ||
+                        s.name_fr?.toLowerCase() === q
+                      );
+                      setNewClass({
+                        ...newClass,
+                        subject_id: matched ? String(matched.id) : ''
+                      });
+                    }}
+                    placeholder={t('classes.select_subject')}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                  />
+                  {isSubjectDropdownOpen && (
+                    <div className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-60 overflow-y-auto">
+                      {filteredSubjects.map((sub) => {
+                        const label = isRTL ? sub.name_ar : (sub.name_fr || sub.name_en || sub.name_ar);
+                        return (
+                          <div
+                            key={sub.id}
+                            onClick={() => {
+                              setSubjectSearch(label);
+                              setNewClass({
+                                ...newClass,
+                                subject_id: String(sub.id)
+                              });
+                              setIsSubjectDropdownOpen(false);
+                            }}
+                            className="flex items-center justify-between p-2.5 hover:bg-slate-50 cursor-pointer border-b border-slate-100 last:border-0"
+                          >
+                            <span className="text-sm font-bold text-slate-700">{label}</span>
+                            {sub.code && (
+                              <span className="text-[10px] font-mono font-bold text-slate-400">{sub.code}</span>
+                            )}
+                          </div>
+                        );
+                      })}
+                      {filteredSubjects.length === 0 && (
+                        <div className="p-3 text-xs text-slate-400 text-center">{t('classes.no_subjects_available')}</div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

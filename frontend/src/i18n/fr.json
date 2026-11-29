@@ -260,7 +260,8 @@
     "assigning_class": "Inscription en cours...",
     "confirm_assign_class": "Confirmer l'inscription",
     "view_details": "Voir le profil de l'élève",
-    "transfer_class": "Transférer l'étudiant vers un autre groupe"
+    "transfer_class": "Transférer l'étudiant vers un autre groupe",
+    "assigned_at": "Date d'inscription"
   },
   "classes": {
     "grade_level_placeholder": "ex: 1ère Année...",
@@ -333,7 +334,19 @@
     "assign_student_btn": "Inscrire un Élève",
     "assign_student_title": "Inscrire un Élève dans le Groupe",
     "select_student": "Sélectionner l'Élève",
-    "select_student_placeholder": "Rechercher un élève..."
+    "select_student_placeholder": "Rechercher un élève...",
+    "validation_room_empty": "Veuillez attribuer une salle pour chaque jour actif.",
+    "search_placeholder": "Rechercher par nom, code, salle, enseignant...",
+    "all_status": "Tous les statuts",
+    "all_tracks": "Tous les cycles",
+    "section_placeholder": "N° Groupe",
+    "subjects_taught": "Matières enseignées",
+    "no_subjects_available": "Aucune matière disponible pour ce cycle",
+    "no_subjects_assigned": "Aucune matière assignée à ce groupe",
+    "subject_taught": "Matière enseignée",
+    "select_subject": "Sélectionner une matière",
+    "validation_subject_required": "Veuillez sélectionner une matière pour ce groupe.",
+    "all_subjects": "Toutes les matières"
   },
   "teachers": {
     "delete_btn": "Supprimer l'enseignant",
@@ -383,7 +396,17 @@
     "hours_taught_placeholder": "Heures Enseignées",
     "total_amount": "Montant Total",
     "pay_teacher": "Payer Professeur:",
-    "pay_salary": "Payer Salaire"
+    "pay_salary": "Payer Salaire",
+    "all_status": "Tous les statuts",
+    "status_active": "Actif",
+    "status_on_leave": "En congé",
+    "status_resigned": "Démissionnaire",
+    "status_terminated": "Fin de contrat",
+    "all_specialties": "Toutes les spécialités",
+    "all_payment_types": "Tous les types de paiement",
+    "grades": "Niveaux",
+    "grades_placeholder": "ex: 1AM, 2AM",
+    "no_results": "Aucun enseignant ne correspond à votre recherche"
   },
   "finance": {
     "financial_account": "Compte financier",
@@ -503,7 +526,19 @@
     "payment_section": "Section Financière",
     "payment_amount": "Montant du Paiement",
     "reduction": "Réduction",
-    "total_amount": "Montant Total"
+    "total_amount": "Montant Total",
+    "period_filter": "Période",
+    "period_today": "Aujourd'hui",
+    "period_week": "Cette semaine",
+    "period_month": "Ce mois-ci",
+    "period_year": "Cette année",
+    "no_transactions": "Aucune transaction trouvée",
+    "observation": "Observation",
+    "observation_placeholder": "Ajouter une observation concernant le transfert...",
+    "manage_accounts": "Gestion des comptes financiers",
+    "reduction_exceeds_payment": "La remise ne peut pas dépasser le montant du paiement",
+    "payment_status": "Statut du paiement",
+    "no_dues": "Aucune dette"
   },
   "voucher_print": {
     "modal_title": "Aperçu et Impression des Reçus (Multi-Coupon A4)",
@@ -686,7 +721,9 @@
     "save_slot_btn": "Enregistrer le créneau",
     "delete_slot": "Supprimer le créneau",
     "time_from": "[MISSING FR] timetable.time_from",
-    "time_to": "[MISSING FR] timetable.time_to"
+    "time_to": "[MISSING FR] timetable.time_to",
+    "day": "Jour",
+    "no_schedule": "Aucun horaire configuré"
   },
   "audit": {
     "title": "Journal d'Audit & Sécurité",
@@ -828,7 +865,8 @@
     "transfer_class_title": "Transférer l'étudiant au groupe",
     "confirm_transfer": "Confirmer le transfert",
     "transfer_class_msg": "Êtes-vous sûr de vouloir transférer l'étudiant au groupe \"{toClassName}\"?",
-    "confirm_unassign": "Désinscrire l'étudiant"
+    "confirm_unassign": "Désinscrire l'étudiant",
+    "confirm_status_change_msg": "Êtes-vous sûr de vouloir changer le statut du groupe"
   },
   "toast": {
     "room_created": "Salle créée avec succès",
@@ -920,7 +958,8 @@
     "teacher_paid": "Professeur payé avec succès",
     "teacher_pay_failed": "Échec du paiement du professeur",
     "unassign_success": "Étudiant retiré avec succès",
-    "unassign_failed": "Échec du retrait de l'étudiant"
+    "unassign_failed": "Échec du retrait de l'étudiant",
+    "select_student_required": "Veuillez sélectionner un élève"
   },
   "common": {
     "cash": "Espèces",
@@ -961,7 +1000,16 @@
     "not_available": "N/A",
     "confirm_action": "Confirmer l'action",
     "delete_confirm_btn": "Oui, Supprimer",
-    "reset_confirm_btn": "Oui, Réinitialiser"
+    "reset_confirm_btn": "Oui, Réinitialiser",
+    "total": "Total",
+    "prev": "Précédent",
+    "next": "Suivant",
+    "from": "Du",
+    "to": "Au",
+    "reset": "Réinitialiser",
+    "all_grades": "Tous les niveaux",
+    "all_teachers": "Tous les enseignants",
+    "saving": "Enregistrement..."
   },
   "": {
     "": "[MISSING FR] ."

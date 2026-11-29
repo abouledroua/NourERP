@@ -260,7 +260,8 @@
     "assigning_class": "جاري الإلحاق...",
     "confirm_assign_class": "تأكيد الإلحاق بالفوج",
     "view_details": "عرض ملف التلميذ",
-    "transfer_class": "تحويل التلميذ إلى فوج آخر"
+    "transfer_class": "تحويل التلميذ إلى فوج آخر",
+    "assigned_at": "تاريخ التسجيل"
   },
   "classes": {
     "grade_level_placeholder": "مثال: السنة الأولى...",
@@ -334,7 +335,19 @@
     "assign_student_btn": "إضافة تلميذ",
     "assign_student_title": "إضافة تلميذ للفوج",
     "select_student": "اختر التلميذ",
-    "select_student_placeholder": "ابحث عن تلميذ..."
+    "select_student_placeholder": "ابحث عن تلميذ...",
+    "validation_room_empty": "الرجاء تحديد قاعة لكل يوم دراسي",
+    "search_placeholder": "بحث بالاسم، الرمز، القاعة، الأستاذ...",
+    "all_status": "كل الحالات",
+    "all_tracks": "كل الأطوار",
+    "section_placeholder": "رقم الفوج",
+    "subjects_taught": "المواد المدرسة",
+    "no_subjects_available": "لا توجد مواد متاحة لهذا الطور",
+    "no_subjects_assigned": "لم يتم تحديد مواد لهذا الفوج بعد",
+    "subject_taught": "المادة المدرسة",
+    "select_subject": "اختر المادة",
+    "validation_subject_required": "الرجاء اختيار المادة المدرسة",
+    "all_subjects": "كل المواد"
   },
   "teachers": {
     "delete_btn": "حذف الأستاذ",
@@ -384,7 +397,17 @@
     "hours_taught_placeholder": "عدد الساعات المنجزة",
     "total_amount": "المبلغ الإجمالي",
     "pay_teacher": "دفع راتب أستاذ:",
-    "pay_salary": "دفع الراتب"
+    "pay_salary": "دفع الراتب",
+    "all_status": "كل الحالات",
+    "status_active": "نشط",
+    "status_on_leave": "في عطلة",
+    "status_resigned": "مستقيل",
+    "status_terminated": "منهي مهامه",
+    "all_specialties": "كل التخصصات",
+    "all_payment_types": "كل طرق الدفع",
+    "grades": "المستويات",
+    "grades_placeholder": "مثال: الأولى، الثانية متوسط",
+    "no_results": "لا يوجد أساتذة يطابقون شروط البحث"
   },
   "finance": {
     "financial_account": "الحساب المالي",
@@ -504,7 +527,19 @@
     "payment_section": "القسم المالي",
     "payment_amount": "مبلغ الدفع",
     "reduction": "التخفيض",
-    "total_amount": "المبلغ الإجمالي"
+    "total_amount": "المبلغ الإجمالي",
+    "period_filter": "الفترة",
+    "period_today": "اليوم",
+    "period_week": "هذا الأسبوع",
+    "period_month": "هذا الشهر",
+    "period_year": "هذه السنة",
+    "no_transactions": "لا توجد عمليات مسجلة",
+    "observation": "ملاحظة",
+    "observation_placeholder": "أضف ملاحظة حول التحويل...",
+    "manage_accounts": "إدارة الحسابات المالية",
+    "reduction_exceeds_payment": "لا يمكن أن يكون التخفيض أكبر من مبلغ الدفع",
+    "payment_status": "حالة الدفع",
+    "no_dues": "لا توجد ديون"
   },
   "voucher_print": {
     "modal_title": "معاينة وطباعة وصولات السداد (A4 Multi-Slip Voucher)",
@@ -687,7 +722,9 @@
     "save_slot_btn": "حفظ الحصة في الجدول",
     "delete_slot": "حذف الحصة",
     "time_from": "[MISSING AR] timetable.time_from",
-    "time_to": "[MISSING AR] timetable.time_to"
+    "time_to": "[MISSING AR] timetable.time_to",
+    "day": "اليوم",
+    "no_schedule": "لا توجد أوقات دراسة محددة"
   },
   "audit": {
     "title": "سجل العمليات والرقابة الإدارية",
@@ -829,7 +866,8 @@
     "transfer_class_title": "تحويل التلميذ إلى فوج",
     "confirm_transfer": "تأكيد التحويل",
     "transfer_class_msg": "هل أنت متأكد من تحويل التلميذ إلى الفوج \"{toClassName}\"?",
-    "confirm_unassign": "إلغاء تعيين التلميذ"
+    "confirm_unassign": "إلغاء تعيين التلميذ",
+    "confirm_status_change_msg": "هل أنت متأكد من تغيير حالة الفوج"
   },
   "toast": {
     "room_created": "تم إنشاء القاعة بنجاح",
@@ -921,7 +959,8 @@
     "teacher_paid": "تم دفع راتب الأستاذ بنجاح",
     "teacher_pay_failed": "خطأ في دفع الراتب",
     "unassign_success": "تمت إزالة التلميذ بنجاح",
-    "unassign_failed": "فشل إزالة التلميذ"
+    "unassign_failed": "فشل إزالة التلميذ",
+    "select_student_required": "يرجى اختيار التلميذ"
   },
   "common": {
     "cash": "نقداً",
@@ -962,7 +1001,16 @@
     "not_available": "غير متوفر",
     "confirm_action": "تأكيد الإجراء",
     "delete_confirm_btn": "نعم، احذف",
-    "reset_confirm_btn": "نعم، أعد التعيين"
+    "reset_confirm_btn": "نعم، أعد التعيين",
+    "total": "المجموع",
+    "prev": "السابق",
+    "next": "التالي",
+    "from": "من",
+    "to": "إلى",
+    "reset": "إعادة ضبط",
+    "all_grades": "كل المستويات",
+    "all_teachers": "كل الأساتذة",
+    "saving": "جاري الحفظ..."
   },
   "": {
     "": "[MISSING AR] ."

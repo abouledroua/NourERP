@@ -35,7 +35,8 @@ export async function getLedgerFeed(req, res) {
 
 export async function getKPIs(req, res) {
   try {
-    const kpis = await getFinancialKPIs();
+    const { startDate, endDate } = req.query;
+    const kpis = await getFinancialKPIs({ startDate, endDate });
     res.json({ success: true, data: kpis });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -250,12 +251,24 @@ export async function listFeeTypes(req, res) {
 
 export async function listCashTransactions(req, res) {
   try {
-    const items = await query(`
+    const { startDate, endDate } = req.query;
+    let sql = `
       SELECT ct.*, u.full_name AS performed_by_name
       FROM cash_transactions ct
       LEFT JOIN users u ON ct.performed_by = u.id
-      ORDER BY ct.transaction_date DESC, ct.id DESC
-    `);
+      WHERE 1=1
+    `;
+    const params = [];
+    if (startDate) {
+      sql += " AND DATE(ct.transaction_date) >= ?";
+      params.push(startDate);
+    }
+    if (endDate) {
+      sql += " AND DATE(ct.transaction_date) <= ?";
+      params.push(endDate);
+    }
+    sql += " ORDER BY ct.transaction_date DESC, ct.id DESC";
+    const items = await query(sql, params);
     res.json({ success: true, data: items });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

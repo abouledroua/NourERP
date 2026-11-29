@@ -148,12 +148,14 @@ CREATE TABLE IF NOT EXISTS classes (
     pricing_value DECIMAL(10,2) DEFAULT 0.00,
     schedule_info TEXT NULL,
     homeroom_teacher_id INT NULL,
+    subject_id INT NULL,
     classroom VARCHAR(50) NULL,
     status ENUM('PENDING', 'ACTIVE', 'STOPPED', 'ARCHIVED') DEFAULT 'ACTIVE',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (academic_year_id) REFERENCES academic_years(id) ON DELETE CASCADE,
     FOREIGN KEY (academic_track_id) REFERENCES academic_tracks(id) ON DELETE RESTRICT,
-    FOREIGN KEY (homeroom_teacher_id) REFERENCES teachers(id) ON DELETE SET NULL
+    FOREIGN KEY (homeroom_teacher_id) REFERENCES teachers(id) ON DELETE SET NULL,
+    FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS class_subjects (

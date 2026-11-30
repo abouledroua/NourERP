@@ -1,5 +1,6 @@
 import { query, executeTransaction } from "../config/db.js";
 import { logAudit } from "../middlewares/deviceGuard.js";
+import { studentDebtSql } from "../services/debtService.js";
 
 const VALID_CLASS_STATUS_TRANSITIONS = {
   PENDING: ["PENDING", "ACTIVE"],
@@ -183,8 +184,7 @@ export async function getClassRoster(req, res) {
         COALESCE((SELECT g.phone FROM guardians g JOIN student_guardian_mapping sgm ON g.id = sgm.guardian_id WHERE sgm.student_id = s.id AND sgm.is_primary = 1 ORDER BY g.id LIMIT 1), '') AS parent_phone,
         s.status,
         se.enrolled_at AS assigned_at,
-        IFNULL((SELECT SUM(remaining_debt) FROM payments WHERE student_id = s.id), 0) +
-        IFNULL((SELECT SUM(remaining_debt) FROM product_sales WHERE student_id = s.id), 0) AS total_debt
+        ${studentDebtSql("s.id")} AS total_debt
       FROM students s
       LEFT JOIN student_enrollments se ON se.student_id = s.id AND se.class_id = ?
       WHERE s.current_class_id = ?

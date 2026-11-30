@@ -7,13 +7,15 @@ import {
   deleteStudent, 
   exportStudentsExcel,
   assignStudentToClass,
-  removeStudentFromClass
+  removeStudentFromClass,
+  recalculateDebts
 } from '../controllers/studentController.js';
 import { authenticateToken, requirePermission } from '../middlewares/auth.js';
 
 const router = Router();
 
 router.get('/', authenticateToken, listStudents);
+router.post('/recalculate-debts', authenticateToken, requirePermission('students.recalculate_debts'), recalculateDebts);
 router.get('/export/excel', authenticateToken, requirePermission('students.export'), exportStudentsExcel);
 router.get('/:id', authenticateToken, getStudentDossier);
 router.post('/', authenticateToken, requirePermission('students.create'), createStudent);

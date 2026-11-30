@@ -1326,7 +1326,8 @@
       "delete": "Supprimer un élève",
       "assign_class": "Inscrire dans un groupe",
       "remove_class": "Retirer d'un groupe",
-      "export": "Exporter vers Excel"
+      "export": "Exporter vers Excel",
+      "recalculate_debts": "Recalculer les dettes"
     },
     "guardians": {
       "_title": "Tuteurs",
@@ -1507,5 +1508,24 @@
     "col_notes": "Notes",
     "no_payments": "Aucun paiement pour ces critères",
     "page_of": "Page {page} sur {pages}"
+  },
+  "debt_recalc": {
+    "button": "Recalculer les dettes",
+    "running": "Recalcul…",
+    "confirm_title": "Recalculer les dettes de tous les élèves",
+    "confirm_msg": "Les versements successifs d'un même frais seront reliés : seul le dernier reçu compte comme dette. Les reçus au montant impossible (99 999 999,99) seront exclus et listés. Aucun reçu n'est modifié ou supprimé.",
+    "confirm_btn": "Recalculer",
+    "report_title": "Résultat du recalcul",
+    "students_with_debt": "Élèves endettés",
+    "total_debt": "Dette totale",
+    "receipts_checked": "{count} reçus vérifiés",
+    "receipts_superseded": "{count} reçus remplacés par un versement ultérieur (non comptés)",
+    "excluded_intro": "{count} reçus ont un montant dû impossible et ne sont pas comptés. Corrigez-les depuis le dossier de l’élève :",
+    "col_student": "Élève",
+    "col_receipt": "Reçu",
+    "col_date": "Date",
+    "col_amount_due": "Montant dû",
+    "col_paid": "Payé",
+    "footnote": "Les nouveaux reçus et les annulations sont reliés automatiquement ; relancez le recalcul après une importation de données."
   }
 }

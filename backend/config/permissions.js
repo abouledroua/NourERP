@@ -11,7 +11,7 @@ export const PERMISSION_CATALOG = [
   { module: 'dashboard', actions: [['view', ALL]] },
   { module: 'students', actions: [
     ['view', ALL], ['create', [A, D, C]], ['edit', [A, D, C]], ['delete', [A]],
-    ['assign_class', [A, D, C]], ['remove_class', [A, D]], ['export', ALL]
+    ['assign_class', [A, D, C]], ['remove_class', [A, D]], ['export', ALL], ['recalculate_debts', [A]]
   ] },
   { module: 'guardians', actions: [
     ['view', [A, D]], ['create', [A, D]], ['edit', [A, D]], ['delete', [A, D]], ['reset_password', [A, D]]

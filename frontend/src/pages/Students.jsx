@@ -30,6 +30,7 @@ import { useToast, useConfirm } from '../context/UIFeedbackContext';
 import ArabicInput from '../components/ArabicInput';
 import DateInput from '../components/DateInput';
 import CustomSelect from '../components/CustomSelect';
+import DebtRecalcButton from '../components/DebtRecalcButton';
 
 export default function Students() {
   const navigate = useNavigate();
@@ -539,7 +540,8 @@ export default function Students() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {can('students.recalculate_debts') && <DebtRecalcButton onDone={fetchStudents} />}
           {can('students.export') && (
           <button
             onClick={handleExportExcel}

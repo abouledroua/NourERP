@@ -376,6 +376,8 @@ CREATE TABLE IF NOT EXISTS payments (
     discount_value DECIMAL(10,2) DEFAULT 0.00,
     amount_paid DECIMAL(10,2) NOT NULL,
     remaining_debt DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    superseded_by INT NULL, -- id of the later installment that continued this receipt
+    debt_excluded TINYINT(1) NOT NULL DEFAULT 0, -- placeholder amount, not counted as debt
     payment_date DATE NOT NULL,
     payment_method ENUM('CASH', 'BANK_TRANSFER', 'CHEQUE', 'CARD') DEFAULT 'CASH',
     status ENUM('PAID', 'PARTIAL', 'EXEMPTED') DEFAULT 'PAID',

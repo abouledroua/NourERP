@@ -4,6 +4,7 @@ import {
   getFinancialKPIs,
 } from "../services/ledgerService.js";
 import { logAudit } from "../middlewares/deviceGuard.js";
+import { relinkStudents } from "../services/debtService.js";
 
 export async function getLedgerFeed(req, res) {
   try {
@@ -130,6 +131,9 @@ export async function createTuitionPayment(req, res) {
       req.ip,
     );
 
+    // link this receipt to the previous installment of the same fee
+    await relinkStudents([student_id]);
+
     res.status(201).json({
       success: true,
       message: "تم إصدار وصل السداد بنجاح / Receipt generated successfully",
@@ -193,7 +197,9 @@ export async function voidTransaction(req, res) {
 
   try {
     if (category === "TUITION") {
+      const [voided] = await query("SELECT student_id FROM payments WHERE id = ?", [id]);
       await query("DELETE FROM payments WHERE id = ?", [id]);
+      if (voided) await relinkStudents([voided.student_id]);
     } else if (category === "STORE_POS") {
       await executeTransaction(async (conn) => {
         // Return products to inventory

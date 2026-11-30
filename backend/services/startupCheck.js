@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { query } from "../config/db.js";
+import { ensureDebtColumns } from "./debtService.js";
 
 /**
  * Ensures system baseline integrity:
@@ -142,6 +143,13 @@ export async function checkAndInitializeDefaults() {
         "[STARTUP-CHECK] Error checking students columns:",
         colErr.message,
       );
+    }
+
+    // 7. Debt tracking columns on payments (installment chains / excluded receipts)
+    try {
+      await ensureDebtColumns();
+    } catch (colErr) {
+      console.error("[STARTUP-CHECK] Error checking payments debt columns:", colErr.message);
     }
 
     // 6. Ensure 'users.permissions' exists (NULL = use role defaults)

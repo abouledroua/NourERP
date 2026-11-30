@@ -144,7 +144,7 @@ export async function getFinancialKPIs({ startDate, endDate } = {}) {
   const [tuitionStats] = await query(`
     SELECT 
       IFNULL(SUM(amount_paid), 0) AS total_tuition_paid,
-      IFNULL(SUM(remaining_debt), 0) AS total_tuition_debt,
+      IFNULL(SUM(CASE WHEN superseded_by IS NULL AND debt_excluded = 0 THEN remaining_debt ELSE 0 END), 0) AS total_tuition_debt,
       COUNT(id) AS total_tuition_receipts
     FROM payments
     ${tuitionDate.where}

@@ -299,7 +299,7 @@ export async function getChildDetails(req, res) {
     }
 
     const tuitionPayments = await query(
-      `SELECT p.id, p.receipt_number, p.amount_due, p.discount_type, p.discount_value, p.amount_paid, p.remaining_debt, p.payment_date, p.payment_method, p.status, p.covered_months, p.notes, ft.name_ar AS fee_type_name_ar, ft.name_fr AS fee_type_name_fr FROM payments p JOIN fee_types ft ON p.fee_type_id = ft.id WHERE p.student_id = ? ORDER BY p.payment_date DESC, p.id DESC`,
+      `SELECT p.id, p.receipt_number, p.amount_due, p.discount_type, p.discount_value, p.amount_paid, p.remaining_debt, p.superseded_by, p.debt_excluded, p.payment_date, p.payment_method, p.status, p.covered_months, p.notes, ft.name_ar AS fee_type_name_ar, ft.name_fr AS fee_type_name_fr FROM payments p JOIN fee_types ft ON p.fee_type_id = ft.id WHERE p.student_id = ? ORDER BY p.payment_date DESC, p.id DESC`,
       [studentId],
     );
 
@@ -309,7 +309,7 @@ export async function getChildDetails(req, res) {
     );
 
     const tuitionDebt = tuitionPayments.reduce(
-      (acc, p) => acc + Number(p.remaining_debt || 0),
+      (acc, p) => acc + (p.superseded_by == null && !Number(p.debt_excluded) ? Number(p.remaining_debt || 0) : 0),
       0,
     );
     const storeDebt = storePurchases.reduce(

@@ -1327,7 +1327,8 @@
       "delete": "Delete student",
       "assign_class": "Enroll in a class",
       "remove_class": "Remove from a class",
-      "export": "Export to Excel"
+      "export": "Export to Excel",
+      "recalculate_debts": "Recalculate debts"
     },
     "guardians": {
       "_title": "Guardians",
@@ -1508,5 +1509,24 @@
     "col_notes": "Notes",
     "no_payments": "No payments match these filters",
     "page_of": "Page {page} of {pages}"
+  },
+  "debt_recalc": {
+    "button": "Recalculate debts",
+    "running": "Recalculating…",
+    "confirm_title": "Recalculate all students' debts",
+    "confirm_msg": "Successive installments of the same fee will be linked so only the latest receipt counts as debt. Receipts with an impossible amount (99,999,999.99) will be excluded and listed. No receipt is changed or deleted.",
+    "confirm_btn": "Recalculate",
+    "report_title": "Recalculation result",
+    "students_with_debt": "Students with debt",
+    "total_debt": "Total debt",
+    "receipts_checked": "{count} receipts checked",
+    "receipts_superseded": "{count} receipts replaced by a later installment (not counted)",
+    "excluded_intro": "{count} receipts have an impossible amount due and are not counted. Correct them from the student's file:",
+    "col_student": "Student",
+    "col_receipt": "Receipt",
+    "col_date": "Date",
+    "col_amount_due": "Amount due",
+    "col_paid": "Paid",
+    "footnote": "New receipts and voids are linked automatically; run this again after importing data."
   }
 }

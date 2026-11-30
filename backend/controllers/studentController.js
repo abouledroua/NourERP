@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { query, executeTransaction } from "../config/db.js";
 import { logAudit } from "../middlewares/deviceGuard.js";
 import { exportToExcel } from "../services/excelService.js";
+import { studentDebtSql, recalculateAllDebts } from "../services/debtService.js";
 
 function normalizeGuardianNin(nin) {
   if (!nin) return "";
@@ -143,8 +144,7 @@ export async function listStudents(req, res) {
           JOIN classes cl ON se2.class_id = cl.id
           WHERE se2.student_id = s.id
         ) AS all_classes_names,
-        IFNULL((SELECT SUM(remaining_debt) FROM payments WHERE student_id = s.id), 0) +
-        IFNULL((SELECT SUM(remaining_debt) FROM product_sales WHERE student_id = s.id), 0) AS total_debt
+        ${studentDebtSql("s.id")} AS total_debt
       FROM students s
       LEFT JOIN classes c ON s.current_class_id = c.id
       JOIN academic_tracks t ON s.academic_track_id = t.id
@@ -167,13 +167,11 @@ export async function listStudents(req, res) {
     }
     if (debtStatus === "DEBT" || debtStatus === "HAS_DEBT") {
       sql += ` AND (
-        IFNULL((SELECT SUM(remaining_debt) FROM payments WHERE student_id = s.id), 0) +
-        IFNULL((SELECT SUM(remaining_debt) FROM product_sales WHERE student_id = s.id), 0)
+        ${studentDebtSql("s.id")}
       ) > 0`;
     } else if (debtStatus === "CLEARED" || debtStatus === "NO_DEBT") {
       sql += ` AND (
-        IFNULL((SELECT SUM(remaining_debt) FROM payments WHERE student_id = s.id), 0) +
-        IFNULL((SELECT SUM(remaining_debt) FROM product_sales WHERE student_id = s.id), 0)
+        ${studentDebtSql("s.id")}
       ) <= 0`;
     }
     if (search) {
@@ -235,6 +233,8 @@ export async function getStudentDossier(req, res) {
       });
     }
     const student = students[0];
+    const [debtRow] = await query(`SELECT ${studentDebtSql('?')} AS total_debt`, [id, id]);
+    student.total_debt = Number(debtRow.total_debt) || 0;
 
     // 1.1 Guardians (Multiple Parents & Emergency Contacts)
     const guardiansRaw = await query(
@@ -898,6 +898,19 @@ export async function removeStudentFromClass(req, res) {
       message:
         "تم إلغاء قيد التلميذ من هذا القسم بنجاح / Student removed from class",
     });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+}
+
+// POST /students/recalculate-debts : rebuild installment chains for every student
+export async function recalculateDebts(req, res) {
+  try {
+    const report = await recalculateAllDebts();
+    await logAudit(req.user?.id, req.deviceId, req.workstationName, "UPDATE", "payments", null,
+      { action: "RECALCULATE_DEBTS", before: report.before, after: report.after,
+        superseded: report.receipts_superseded, excluded: report.receipts_excluded }, req.ip);
+    res.json({ success: true, message: "تمت إعادة حساب الديون / Debts recalculated", data: report });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

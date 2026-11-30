@@ -27,6 +27,7 @@ import MultiReceiptModal from '../components/MultiReceiptModal';
 import { useToast, useConfirm } from '../context/UIFeedbackContext';
 import DateInput from '../components/DateInput';
 import CustomSelect from '../components/CustomSelect';
+import AmountInput from '../components/AmountInput';
 
 export default function Finance() {
   const { t, isRTL } = useLanguage();
@@ -937,8 +938,7 @@ export default function Finance() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block font-bold text-slate-700 mb-1">{t('finance.modal_tuition_amount_due', { currency: settings.currency || 'DZD' })}</label>
-              <input
-                type="number"
+              <AmountInput
                 required
                 value={tuitionForm.amount_due}
                 onChange={e => setTuitionForm({ ...tuitionForm, amount_due: e.target.value })}
@@ -962,8 +962,7 @@ export default function Finance() {
             {tuitionForm.discount_type !== 'NONE' && (
               <div>
                 <label className="block font-bold text-slate-700 mb-1">{t('finance.modal_tuition_discount_value')}</label>
-                <input
-                  type="number"
+                <AmountInput step={tuitionForm.discount_type === 'PERCENTAGE' ? 1 : 500} max={tuitionForm.discount_type === 'PERCENTAGE' ? 100 : undefined}
                   value={tuitionForm.discount_value}
                   onChange={e => setTuitionForm({ ...tuitionForm, discount_value: e.target.value })}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-mono font-bold"
@@ -975,8 +974,7 @@ export default function Finance() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-bold text-emerald-800 mb-1">{t('finance.modal_tuition_amount_paid')}</label>
-              <input
-                type="number"
+              <AmountInput
                 required
                 value={tuitionForm.amount_paid}
                 onChange={e => setTuitionForm({ ...tuitionForm, amount_paid: e.target.value })}
@@ -1047,8 +1045,7 @@ export default function Finance() {
 
             <div>
               <label className="block font-bold text-slate-700 mb-1">{t('finance.modal_settle_amount_now')}</label>
-              <input
-                type="number"
+              <AmountInput
                 required
                 max={targetDebtSale.debt_amount}
                 value={settleForm.payment_amount}
@@ -1146,8 +1143,7 @@ export default function Finance() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-bold text-slate-700 mb-1">{t('finance.modal_cash_amount', { currency: settings.currency || 'DZD' })}</label>
-              <input
-                type="number"
+              <AmountInput
                 required
                 value={cashForm.amount}
                 onChange={e => setCashForm({ ...cashForm, amount: e.target.value })}
@@ -1219,9 +1215,7 @@ export default function Finance() {
           </div>
           <div>
             <label className="block font-bold text-slate-700 mb-1">{t("finance.initial_balance")}</label>
-            <input
-              type="number"
-              step="0.01"
+            <AmountInput
               required
               value={accountForm.balance}
               onChange={e => setAccountForm({ ...accountForm, balance: e.target.value })}
@@ -1280,9 +1274,7 @@ export default function Finance() {
           </div>
           <div>
             <label className="block font-bold text-slate-700 mb-1">{t("finance.amount")}</label>
-            <input
-              type="number"
-              step="0.01"
+            <AmountInput
               required
               value={transferForm.amount}
               onChange={e => setTransferForm({ ...transferForm, amount: e.target.value })}

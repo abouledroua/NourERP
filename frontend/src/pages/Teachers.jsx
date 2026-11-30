@@ -11,6 +11,7 @@ import { useToast, useConfirm } from '../context/UIFeedbackContext';
 import DateInput from '../components/DateInput';
 import TimeInput from '../components/TimeInput';
 import CustomSelect from '../components/CustomSelect';
+import AmountInput from '../components/AmountInput';
 
 export default function Teachers({ isEmbedded, onSelectTeacher }) {
   const { t, isRTL } = useLanguage();
@@ -645,10 +646,8 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
               {newTeacher.payment_type === 'MONTHLY' ? (
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">{t('teachers.col_salary', 'الراتب الشهري')} *</label>
-                  <input
-                    type="number"
+                  <AmountInput
                     min="0"
-                    step="500"
                     value={newTeacher.monthly_salary}
                     onChange={e => setNewTeacher({ ...newTeacher, monthly_salary: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none font-mono"
@@ -657,10 +656,8 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
               ) : (
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">{t('teachers.hourly_rate', 'الراتب بالساعة')} *</label>
-                  <input
-                    type="number"
+                  <AmountInput
                     min="0"
-                    step="500"
                     value={newTeacher.hourly_rate}
                     onChange={e => setNewTeacher({ ...newTeacher, hourly_rate: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none font-mono"
@@ -773,10 +770,8 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
               {editTeacher.payment_type === 'HOURLY' ? (
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">{t('teachers.hourly_rate', 'الراتب بالساعة')} *</label>
-                  <input
-                    type="number"
+                  <AmountInput
                     min="0"
-                    step="500"
                     value={editTeacher.hourly_rate || 0}
                     onChange={e => setEditTeacher({ ...editTeacher, hourly_rate: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none font-mono"
@@ -785,10 +780,8 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
               ) : (
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">{t('teachers.col_salary', 'الراتب الشهري')} *</label>
-                  <input
-                    type="number"
+                  <AmountInput
                     min="0"
-                    step="500"
                     value={editTeacher.monthly_salary || 0}
                     onChange={e => setEditTeacher({ ...editTeacher, monthly_salary: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none font-mono"
@@ -1020,10 +1013,8 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
             
             <div>
               <label className="block font-bold text-slate-700 mb-1">{t('teachers.total_amount', 'المبلغ الإجمالي')}</label>
-              <input
-                type="number"
+              <AmountInput
                 min="0"
-                step="500"
                 required
                 value={payForm.amount}
                 onChange={e => setPayForm({ ...payForm, amount: e.target.value })}

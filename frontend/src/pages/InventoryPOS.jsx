@@ -21,6 +21,7 @@ import { formatCurrency } from '../utils/formatters';
 import Modal from '../components/Modal';
 import { useToast, useConfirm } from '../context/UIFeedbackContext';
 import CustomSelect from '../components/CustomSelect';
+import AmountInput from '../components/AmountInput';
 
 export default function InventoryPOS() {
   const { t } = useLanguage();
@@ -399,8 +400,7 @@ export default function InventoryPOS() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-[10px] font-bold text-slate-500 mb-0.5">{t('inventory.discount')}:</label>
-                  <input
-                    type="number"
+                  <AmountInput
                     min="0"
                     value={discountAmount}
                     onChange={e => setDiscountAmount(e.target.value)}
@@ -409,8 +409,7 @@ export default function InventoryPOS() {
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold text-emerald-800 mb-0.5">{t('inventory.paid_now')}:</label>
-                  <input
-                    type="number"
+                  <AmountInput
                     min="0"
                     placeholder={String(cartTotal)}
                     value={paidAmount}
@@ -499,8 +498,7 @@ export default function InventoryPOS() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-bold text-slate-700 mb-1">{t('inventory.cost_price_label', { currency: settings.currency || 'DZD' })}</label>
-              <input
-                type="number"
+              <AmountInput
                 value={newProduct.cost_price}
                 onChange={e => setNewProduct({ ...newProduct, cost_price: e.target.value })}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-mono font-bold"
@@ -508,8 +506,7 @@ export default function InventoryPOS() {
             </div>
             <div>
               <label className="block font-bold text-emerald-800 mb-1">{t('inventory.selling_price_label', { currency: settings.currency || 'DZD' })}</label>
-              <input
-                type="number"
+              <AmountInput
                 required
                 value={newProduct.selling_price}
                 onChange={e => setNewProduct({ ...newProduct, selling_price: e.target.value })}

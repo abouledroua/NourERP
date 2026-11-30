@@ -11,6 +11,7 @@ import RoomsManager from '../components/RoomsManager';
 import Teachers from './Teachers';
 import TimeInput from '../components/TimeInput';
 import CustomSelect from '../components/CustomSelect';
+import AmountInput from '../components/AmountInput';
 
 const DAY_OPTIONS = [6, 0, 1, 2, 3, 4, 5];
 
@@ -298,13 +299,6 @@ export default function Classes() {
     }));
   };
 
-  const adjustPricingValue = (setter, currentValue, delta) => {
-    const nextValue = Math.max(0, Number(currentValue || 0) + delta);
-    setter((prev) => ({
-      ...prev,
-      pricing_value: nextValue
-    }));
-  };
 
   const handleCreateClass = async (e) => {
     e.preventDefault();
@@ -1095,33 +1089,12 @@ export default function Classes() {
             </div>
             <div>
               <label className="block font-bold text-slate-700 mb-1">{t('classes.pricing_value')}</label>
-              <div className="relative">
-                <input
-                  type="number"
-                  required
-                  min="0"
-                  step="500"
-                  value={newClass.pricing_value}
-                  onChange={e => setNewClass({ ...newClass, pricing_value: Number(e.target.value) || 0 })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 pr-10 text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none font-mono"
-                />
-                <div className="absolute inset-y-0 right-0 flex flex-col border-l border-slate-200">
-                  <button
-                    type="button"
-                    onClick={() => adjustPricingValue(setNewClass, newClass.pricing_value, 500)}
-                    className="w-8 h-1/2 border-b border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold rounded-tr-xl"
-                  >
-                    +
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => adjustPricingValue(setNewClass, newClass.pricing_value, -500)}
-                    className="w-8 h-1/2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold rounded-br-xl"
-                  >
-                    −
-                  </button>
-                </div>
-              </div>
+              <AmountInput
+                required
+                value={newClass.pricing_value}
+                onChange={e => setNewClass({ ...newClass, pricing_value: Number(e.target.value) || 0 })}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none font-mono"
+              />
             </div>
           </div>
 

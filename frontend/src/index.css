@@ -234,6 +234,17 @@
   }
 }
 
+/* AmountInput: hide the browser's own number spinners (it has ±500 buttons) */
+.amount-input input[type="number"]::-webkit-outer-spin-button,
+.amount-input input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.amount-input input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
 /* Toast progress countdown animation */
 @keyframes toastProgress {
   from {

@@ -43,6 +43,7 @@ import { useToast, useConfirm } from '../context/UIFeedbackContext';
 import ArabicInput from '../components/ArabicInput';
 import DateInput from '../components/DateInput';
 import CustomSelect from '../components/CustomSelect';
+import AmountInput from '../components/AmountInput';
 
 export default function StudentDetails() {
   const { id } = useParams();
@@ -1888,10 +1889,8 @@ export default function StudentDetails() {
                 <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                   {t('finance.payment_amount', 'مبلغ الدفع')}
                 </label>
-                <input
-                  type="number"
+                <AmountInput
                   min="0"
-                  step="0.01"
                   value={assignFormData.payment_amount}
                   onChange={e => setAssignFormData({ ...assignFormData, payment_amount: e.target.value })}
                   className="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
@@ -1901,10 +1900,8 @@ export default function StudentDetails() {
                 <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                   {t('finance.reduction', 'التخفيض')}
                 </label>
-                <input
-                  type="number"
+                <AmountInput
                   min="0"
-                  step="0.01"
                   value={assignFormData.reduction}
                   onChange={e => setAssignFormData({ ...assignFormData, reduction: e.target.value })}
                   className="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"

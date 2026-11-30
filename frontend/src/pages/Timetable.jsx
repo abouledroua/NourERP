@@ -32,6 +32,15 @@ export default function Timetable() {
 
   const [viewMode, setViewMode] = useState('class'); // 'class' | 'teacher'
   const [classes, setClasses] = useState([]);
+  // Group names repeat across academic years: show the year (and archived/stopped status) to tell them apart
+  const classLabel = (c) => {
+    const parts = [c.name];
+    if (c.academic_year_name) parts.push(c.academic_year_name);
+    let label = parts.join(' · ');
+    if (c.status && c.status !== 'ACTIVE') label += ` (${t(`classes.status_${c.status.toLowerCase()}`, c.status)})`;
+    return label;
+  };
+  const classSearch = (c) => [c.matricule, c.homeroom_teacher_name, c.subject_name_fr, c.subject_name_ar, c.grade_level].filter(Boolean).join(' ');
   const [teachers, setTeachers] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [rooms, setRooms] = useState([]);
@@ -59,9 +68,16 @@ export default function Timetable() {
         api.get('/rooms')
       ]);
       if (cRes.success) {
-        setClasses(cRes.data);
-        if (cRes.data.length > 0 && !selectedId) {
-          setSelectedId(cRes.data[0].id);
+        // Active groups first, then newest academic year, then name
+        const statusRank = { ACTIVE: 0, PENDING: 1, STOPPED: 2, ARCHIVED: 3 };
+        const sorted = [...cRes.data].sort((a, b) =>
+          (statusRank[a.status] ?? 9) - (statusRank[b.status] ?? 9) ||
+          String(b.academic_year_name || '').localeCompare(String(a.academic_year_name || '')) ||
+          String(a.name || '').localeCompare(String(b.name || ''))
+        );
+        setClasses(sorted);
+        if (sorted.length > 0 && !selectedId) {
+          setSelectedId(sorted[0].id);
         }
       }
       if (tRes.success) setTeachers(tRes.data);
@@ -196,14 +212,18 @@ export default function Timetable() {
         <span className="text-xs font-bold text-slate-700">
           {viewMode === 'class' ? t('timetable.select_class_label') : t('timetable.select_teacher_label')}
         </span>
-        <CustomSelect
+        <CustomSelect searchable
           value={selectedId}
           onChange={e => setSelectedId(e.target.value)}
           className="bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none min-w-[220px]"
         >
           {viewMode === 'class'
-            ? classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)
-            : teachers.map(t => <option key={t.id} value={t.id}>{t.first_name} {t.last_name} ({t.specialty})</option>)
+            ? classes.map(c => <option key={c.id} value={c.id} data-search={classSearch(c)}>{classLabel(c)}</option>)
+            : teachers.map(tc => (
+                <option key={tc.id} value={tc.id} data-search={tc.employee_code || ''}>
+                  {`${tc.first_name} ${tc.last_name}${tc.specialty ? ` (${tc.specialty})` : ''}`}
+                </option>
+              ))
           }
         </CustomSelect>
       </div>
@@ -275,18 +295,18 @@ export default function Timetable() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-bold text-slate-700 mb-1">{t('timetable.col_class')}</label>
-              <CustomSelect
+              <CustomSelect searchable
                 required
                 value={slotForm.classId}
                 onChange={e => setSlotForm({ ...slotForm, classId: e.target.value })}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
               >
-                {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {classes.map(c => <option key={c.id} value={c.id} data-search={classSearch(c)}>{classLabel(c)}</option>)}
               </CustomSelect>
             </div>
             <div>
               <label className="block font-bold text-slate-700 mb-1">{t('timetable.col_teacher')}</label>
-              <CustomSelect
+              <CustomSelect searchable
                 required
                 value={slotForm.teacherId}
                 onChange={e => setSlotForm({ ...slotForm, teacherId: e.target.value })}
@@ -300,7 +320,7 @@ export default function Timetable() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-bold text-slate-700 mb-1">{t('timetable.col_subject')}</label>
-              <CustomSelect
+              <CustomSelect searchable
                 required
                 value={slotForm.subjectId}
                 onChange={e => setSlotForm({ ...slotForm, subjectId: e.target.value })}
@@ -344,7 +364,7 @@ export default function Timetable() {
             </div>
             <div>
               <label className="block font-bold text-slate-700 mb-1">{t('timetable.col_room')}</label>
-              <CustomSelect
+              <CustomSelect searchable
                 value={slotForm.room}
                 onChange={e => setSlotForm({ ...slotForm, room: e.target.value })}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"

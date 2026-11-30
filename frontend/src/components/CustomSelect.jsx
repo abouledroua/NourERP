@@ -1,5 +1,14 @@
 import React, { useState, Children, isValidElement, useMemo, useRef, useEffect } from 'react';
 
+// Option labels may be JSX like {first} {last}: flatten them to plain text for searching.
+const labelText = (label) => {
+  if (label === null || label === undefined || typeof label === 'boolean') return '';
+  if (Array.isArray(label)) return label.map(labelText).join('');
+  if (isValidElement(label)) return labelText(label.props.children);
+  return String(label);
+};
+const normalizeText = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
 const CustomSelect = ({ value, onChange, children, className, disabled, options: propOptions, placeholder: propPlaceholder, searchable }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -34,12 +43,27 @@ const CustomSelect = ({ value, onChange, children, className, disabled, options:
 
   const filteredOptions = useMemo(() => {
     if (!searchable || !searchTerm) return options;
-    const term = searchTerm.toLowerCase();
+    // every typed word must appear (any order), ignoring case and accents
+    const words = normalizeText(searchTerm).split(/\s+/).filter(Boolean);
     return options.filter(opt => {
-      const searchTarget = (opt.search + ' ' + String(opt.label)).toLowerCase();
-      return searchTarget.includes(term);
+      const target = normalizeText(`${opt.search} ${labelText(opt.label)}`);
+      return words.every(w => target.includes(w));
     });
   }, [options, searchable, searchTerm]);
+
+  const choose = (opt) => {
+    if (onChange) onChange({ target: { value: opt.value } });
+    setIsOpen(false);
+  };
+
+  const onSearchKeyDown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (filteredOptions.length > 0) choose(filteredOptions[0]);
+    } else if (e.key === 'Escape') {
+      setIsOpen(false);
+    }
+  };
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -86,6 +110,7 @@ const CustomSelect = ({ value, onChange, children, className, disabled, options:
                 placeholder="بحث / Search..."
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
+                onKeyDown={onSearchKeyDown}
               />
             </div>
           )}
@@ -96,12 +121,9 @@ const CustomSelect = ({ value, onChange, children, className, disabled, options:
                   key={opt.value}
                   onClick={(e) => {
                     e.preventDefault();
-                    if (onChange) {
-                      onChange({ target: { value: opt.value } });
-                    }
-                    setIsOpen(false);
+                    choose(opt);
                   }}
-                  className="px-4 py-2 hover:bg-emerald-50 cursor-pointer text-sm text-slate-700 transition-colors border-b border-slate-50 last:border-0 flex items-center gap-3"
+                  className={`px-4 py-2 hover:bg-emerald-50 cursor-pointer text-sm transition-colors border-b border-slate-50 last:border-0 flex items-center gap-3 ${String(opt.value) === String(value) ? 'bg-emerald-50/60 text-emerald-800 font-bold' : 'text-slate-700'}`}
                 >
                   {opt.image && <img src={opt.image} alt="" className="w-6 h-6 rounded-full object-cover shrink-0" />}
                   <span className="truncate">{opt.label}</span>

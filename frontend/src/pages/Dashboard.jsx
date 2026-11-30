@@ -150,7 +150,7 @@ export default function Dashboard() {
             </button>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-3 max-h-[22rem] overflow-y-auto pe-1 -me-1">
             {students?.byTrack?.map((track) => (
               <div key={track.code} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
                 <div>

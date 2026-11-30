@@ -1,4 +1,4 @@
-import { query } from '../config/db.js';
+import { query, executeTransaction } from '../config/db.js';
 import { logAudit } from '../middlewares/deviceGuard.js';
 
 export async function listTeachers(req, res) {
@@ -170,55 +170,126 @@ export async function listSubjects(req, res) {
 }
 
 export async function payTeacher(req, res) {
-  const { teacher_id } = req.params; // Get teacher_id from params as it's part of the route URL
+  // teacher id comes from the URL (/teachers/:teacher_id/pay) or, for older clients, the body
+  const teacher_id = req.params.teacher_id || req.body.teacher_id;
   const { account_id, hours_taught, hourly_rate, amount, payment_type, notes, payment_date } = req.body;
-  
+
   if (!teacher_id || amount === undefined) {
     return res.status(400).json({ success: false, message: 'بيانات الدفع غير مكتملة / Incomplete payment details' });
   }
-  
-  try {
-    const total_amount = Number(amount);
-    if (isNaN(total_amount) || total_amount <= 0) {
-      return res.status(400).json({ success: false, message: 'المبلغ غير صحيح / Invalid amount' });
-    }
 
-    const date = payment_date || new Date().toISOString().slice(0, 10);
-    const hrs = payment_type === 'MONTHLY' ? 0 : (hours_taught || 0);
-    
-    // Start transaction to record payment and deduct from account
-    await query('START TRANSACTION');
-    
-    const result = await query(
-      'INSERT INTO teacher_payments (teacher_id, account_id, hours_taught, hourly_rate, total_amount, payment_date, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [teacher_id, account_id || null, hrs, hourly_rate || 0, total_amount, date, notes || null]
-    );
-    
-    if (account_id) {
-      const year = new Date().getFullYear();
-      const [countRow] = await query('SELECT COUNT(id) AS count FROM cash_transactions');
-      const voucher_number = `CSH-${year}-${(countRow.count + 1).toString().padStart(4, '0')}`;
-      
-      await query(
-        'INSERT INTO cash_transactions (voucher_number, transaction_type, category, amount, description, account_id, performed_by, transaction_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        [voucher_number, 'EXPENSE', 'SALARY', total_amount, `Teacher Payment: ${notes || payment_type || ''}`, account_id, req.user?.id || null, date]
+  const total_amount = Number(amount);
+  if (isNaN(total_amount) || total_amount <= 0) {
+    return res.status(400).json({ success: false, message: 'المبلغ غير صحيح / Invalid amount' });
+  }
+
+  const date = payment_date || new Date().toISOString().slice(0, 10);
+  const hrs = payment_type === 'MONTHLY' ? 0 : (Number(hours_taught) || 0);
+
+  try {
+    // One real transaction: payment, cash voucher and account deduction succeed or fail together
+    const paymentId = await executeTransaction(async (conn) => {
+      const [teachers] = await conn.query('SELECT id, first_name, last_name FROM teachers WHERE id = ?', [teacher_id]);
+      if (teachers.length === 0) {
+        const err = new Error('الأستاذ غير موجود / Teacher not found');
+        err.status = 404;
+        throw err;
+      }
+      const teacher = teachers[0];
+
+      const [result] = await conn.query(
+        'INSERT INTO teacher_payments (teacher_id, account_id, hours_taught, hourly_rate, total_amount, payment_date, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [teacher_id, account_id || null, hrs, Number(hourly_rate) || 0, total_amount, date, notes || null]
       );
-      
-      await query('UPDATE financial_accounts SET balance = balance - ? WHERE id = ?', [total_amount, account_id]);
-    }
-    
-    // Audit Log for Teacher Payment
+
+      if (account_id) {
+        const year = new Date(date).getFullYear() || new Date().getFullYear();
+        const [[countRow]] = await conn.query('SELECT COUNT(id) AS count FROM cash_transactions FOR UPDATE');
+        const voucher_number = `CSH-${year}-${(Number(countRow.count) + 1).toString().padStart(4, '0')}`;
+        const description = `Teacher Payment: ${teacher.first_name} ${teacher.last_name}${notes ? ' - ' + notes : ''}`;
+
+        await conn.query(
+          'INSERT INTO cash_transactions (voucher_number, transaction_type, category, amount, description, account_id, performed_by, transaction_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [voucher_number, 'EXPENSE', 'SALARY', total_amount, description, account_id, req.user?.id || null, date]
+        );
+        await conn.query('UPDATE financial_accounts SET balance = balance - ? WHERE id = ?', [total_amount, account_id]);
+      }
+      return result.insertId;
+    });
+
     await logAudit(
-      req.user?.id, req.deviceId, req.workstationName, 
-      'PAY', 'teachers', teacher_id, 
-      { payment_id: result.insertId, amount: total_amount, payment_type, account_id }, 
+      req.user?.id, req.deviceId, req.workstationName,
+      'CREATE', 'teacher_payments', paymentId,
+      { teacher_id: Number(teacher_id), amount: total_amount, payment_type, account_id: account_id || null },
       req.ip
     );
 
-    await query('COMMIT');
-    res.status(201).json({ success: true, message: 'تم تسجيل دفع الأستاذ بنجاح / Teacher payment recorded', data: { total_amount } });
+    res.status(201).json({ success: true, message: 'تم تسجيل دفع الأستاذ بنجاح / Teacher payment recorded', data: { id: paymentId, total_amount } });
   } catch (err) {
-    await query('ROLLBACK');
+    res.status(err.status || 500).json({ success: false, message: err.message });
+  }
+}
+
+// GET /teachers/payments  ?teacher_id= &from= &to= &payment_type=MONTHLY|HOURLY &search= &page= &limit=
+// Lists salary payments with teacher + account names, and totals for the whole filtered set.
+export async function listTeacherPayments(req, res) {
+  const { teacher_id, from, to, payment_type, search } = req.query;
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(5000, Math.max(1, parseInt(req.query.limit, 10) || 25));
+
+  const where = [];
+  const params = [];
+  if (teacher_id) { where.push('tp.teacher_id = ?'); params.push(teacher_id); }
+  if (from) { where.push('tp.payment_date >= ?'); params.push(from); }
+  if (to) { where.push('tp.payment_date <= ?'); params.push(to); }
+  if (payment_type === 'HOURLY') where.push('tp.hours_taught > 0');
+  if (payment_type === 'MONTHLY') where.push('(tp.hours_taught IS NULL OR tp.hours_taught = 0)');
+  if (search) {
+    where.push("(CONCAT(t.first_name, ' ', t.last_name) LIKE ? OR CONCAT(t.last_name, ' ', t.first_name) LIKE ? OR t.employee_code LIKE ? OR tp.notes LIKE ?)");
+    const like = `%${search}%`;
+    params.push(like, like, like, like);
+  }
+  const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+
+  try {
+    const [totals] = await query(
+      `SELECT COUNT(tp.id) AS count,
+              COALESCE(SUM(tp.total_amount), 0) AS total_amount,
+              COALESCE(SUM(tp.hours_taught), 0) AS total_hours,
+              COUNT(DISTINCT tp.teacher_id) AS teachers_count
+       FROM teacher_payments tp
+       JOIN teachers t ON tp.teacher_id = t.id
+       ${whereSql}`,
+      params
+    );
+
+    const rows = await query(
+      `SELECT tp.id, tp.teacher_id, tp.account_id, tp.hours_taught, tp.hourly_rate, tp.total_amount,
+              tp.payment_date, tp.notes, tp.created_at,
+              CASE WHEN tp.hours_taught > 0 THEN 'HOURLY' ELSE 'MONTHLY' END AS payment_type,
+              t.employee_code, t.first_name, t.last_name, t.specialty,
+              fa.name AS account_name
+       FROM teacher_payments tp
+       JOIN teachers t ON tp.teacher_id = t.id
+       LEFT JOIN financial_accounts fa ON tp.account_id = fa.id
+       ${whereSql}
+       ORDER BY tp.payment_date DESC, tp.id DESC
+       LIMIT ? OFFSET ?`,
+      [...params, limit, (page - 1) * limit]
+    );
+
+    res.json({
+      success: true,
+      data: rows,
+      totals: {
+        count: Number(totals.count),
+        total_amount: Number(totals.total_amount),
+        total_hours: Number(totals.total_hours),
+        teachers_count: Number(totals.teachers_count)
+      },
+      pagination: { page, limit, total: Number(totals.count), pages: Math.max(1, Math.ceil(Number(totals.count) / limit)) }
+    });
+  } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
 }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BookOpen, Plus, Calendar, Phone, Mail, Award, Clock, Search, Trash2, Edit2, Wallet } from 'lucide-react';
+import { BookOpen, Plus, Calendar, Phone, Mail, Award, Clock, Search, Trash2, Edit2, Wallet, History, Users as UsersIcon } from 'lucide-react';
 import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
@@ -12,6 +12,7 @@ import DateInput from '../components/DateInput';
 import TimeInput from '../components/TimeInput';
 import CustomSelect from '../components/CustomSelect';
 import AmountInput from '../components/AmountInput';
+import TeacherPaymentsPanel from '../components/TeacherPaymentsPanel';
 
 export default function Teachers({ isEmbedded, onSelectTeacher }) {
   const { t, isRTL } = useLanguage();
@@ -53,6 +54,8 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
   const [isSubModalOpen, setIsSubModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isPayModalOpen, setIsPayModalOpen] = useState(false);
+  const [view, setView] = useState('list'); // 'list' | 'payments'
+  const [historyTeacher, setHistoryTeacher] = useState(null);
 
   const [payTeacher, setPayTeacher] = useState(null);
   const [accounts, setAccounts] = useState([]);
@@ -314,6 +317,25 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
         </div>
       </div>
 
+      {/* View switch: teachers list / salary payments */}
+      {!isEmbedded && can(['teachers.pay', 'finance.view']) && (
+        <div className="bg-white rounded-3xl p-1.5 border border-slate-200/80 shadow-xs inline-flex gap-1.5 text-xs font-bold">
+          <button type="button" onClick={() => setView('list')}
+            className={`px-4 py-2 rounded-2xl transition-all flex items-center gap-2 ${view === 'list' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'}`}>
+            <UsersIcon className="w-4 h-4" />
+            <span>{t('teacher_payments.tab_teachers')}</span>
+          </button>
+          <button type="button" onClick={() => setView('payments')}
+            className={`px-4 py-2 rounded-2xl transition-all flex items-center gap-2 ${view === 'payments' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'}`}>
+            <Wallet className="w-4 h-4" />
+            <span>{t('teacher_payments.tab_payments')}</span>
+          </button>
+        </div>
+      )}
+
+      {view === 'payments' && !isEmbedded && <TeacherPaymentsPanel />}
+
+      {view === 'list' && (<>
       {/* Filter and Search Bar */}
       <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="relative">
@@ -449,6 +471,15 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
                     </span>
                   </td>
                   <td className="py-3 px-4 text-center">
+                    {!isEmbedded && can(['teachers.pay', 'finance.view']) && (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); setHistoryTeacher(tea); }}
+                      title={t('teacher_payments.history_btn')}
+                      className="p-1.5 text-slate-500 hover:bg-slate-100 rounded-xl transition-colors mx-1"
+                    >
+                      <History className="w-4 h-4" />
+                    </button>
+                    )}
                     {can('teachers.pay') && (
                     <button
                       onClick={(e) => {
@@ -543,6 +574,8 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
           </div>
         </div>
       )}
+
+      </>)}
 
       {/* =========================================================================
           MODAL: ADD TEACHER
@@ -1051,6 +1084,21 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
             <button type="submit" className="px-5 py-2 bg-emerald-600 text-white rounded-xl font-bold">{t('common.pay', 'دفع')}</button>
           </div>
         </form>
+      </Modal>
+
+      {/* Salary payment history of one teacher */}
+      <Modal
+        isOpen={!!historyTeacher}
+        onClose={() => setHistoryTeacher(null)}
+        title={historyTeacher ? `${t('teacher_payments.history_title')} — ${historyTeacher.last_name || ''} ${historyTeacher.first_name || ''}` : ''}
+        maxWidth="max-w-5xl"
+      >
+        {historyTeacher && (
+          <TeacherPaymentsPanel
+            teacherId={historyTeacher.id}
+            teacherName={`${historyTeacher.last_name || ''} ${historyTeacher.first_name || ''}`.trim()}
+          />
+        )}
       </Modal>
     </div>
   );

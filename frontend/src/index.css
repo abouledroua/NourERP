@@ -126,6 +126,114 @@
   }
 }
 
+/* =========================================================================
+   RESPONSIVE TABLES → CARD LIST ON PHONES
+   Every <table> gets class "rt" and per-cell data-label from
+   utils/responsiveTables.js. Opt out with class "no-card".
+   ========================================================================= */
+@media screen and (max-width: 767px) {
+  table.rt {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    border: 0 !important;
+  }
+  table.rt thead {
+    display: none;
+  }
+  table.rt tbody,
+  table.rt tfoot {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    background: #f8fafc;
+  }
+  table.rt tr {
+    display: block;
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 1rem;
+    padding: 0.35rem 0.9rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  }
+  table.rt tr:hover {
+    background: #ffffff !important;
+  }
+  table.rt td,
+  table.rt th {
+    display: block;
+    overflow: hidden; /* contains the floated label */
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 0.5rem 0 !important;
+    border: 0 !important;
+    border-bottom: 1px dashed #eef2f7 !important;
+    text-align: end !important;
+    white-space: normal !important;
+    word-break: break-word;
+    background: transparent !important;
+    position: static !important;
+  }
+  table.rt td:last-child {
+    border-bottom: 0 !important;
+  }
+  /* Label floats to the start side, value stays aligned to the end side */
+  table.rt td::before {
+    content: attr(data-label);
+    float: inline-start;
+    max-width: 45%;
+    margin-inline-end: 0.75rem;
+    text-align: start;
+    font-size: 11px;
+    line-height: 1.5rem;
+    font-family: Inter, Cairo, system-ui, sans-serif;
+    letter-spacing: normal;
+    font-weight: 700;
+    color: #64748b;
+  }
+  table.rt td[data-label=""]::before,
+  table.rt td[data-full]::before {
+    display: none;
+  }
+  /* First cell = card title (no label, start-aligned) */
+  table.rt td:first-child:not([data-full]) {
+    border-bottom: 1px solid #e2e8f0 !important;
+    padding-top: 0.7rem !important;
+    padding-bottom: 0.6rem !important;
+    text-align: start !important;
+    font-size: 0.875rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  table.rt td:first-child:not([data-full])::before {
+    display: none;
+  }
+  /* Full-width rows (empty state, loading, section rows) */
+  table.rt td[data-full] {
+    display: block;
+    text-align: center !important;
+    border-bottom: 0 !important;
+  }
+  table.rt tr:has(> td[data-full]:only-child) {
+    box-shadow: none;
+  }
+  /* Inner flex rows (action buttons, avatar + name) align to the value side */
+  table.rt td:not(:first-child) > div.flex,
+  table.rt td:not(:first-child) > a.flex {
+    display: inline-flex;
+    justify-content: flex-end;
+  }
+  table.rt td:first-child > div.flex,
+  table.rt td:first-child > a.flex {
+    justify-content: flex-start;
+  }
+  table.rt td input:not([type="checkbox"]):not([type="radio"]),
+  table.rt td select {
+    max-width: 55%;
+  }
+}
+
 /* Toast progress countdown animation */
 @keyframes toastProgress {
   from {

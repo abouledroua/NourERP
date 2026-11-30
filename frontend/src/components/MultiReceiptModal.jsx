@@ -241,7 +241,7 @@ export default function MultiReceiptModal({ isOpen, onClose, selectedTransaction
                 </div>
 
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs text-right rtl:text-right ltr:text-left border-collapse border border-slate-200">
+                  <table className="no-card w-full text-xs text-right rtl:text-right ltr:text-left border-collapse border border-slate-200">
                     <thead>
                       <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
                         <th className="p-2 border border-slate-200">#</th>

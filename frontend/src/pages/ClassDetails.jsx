@@ -445,7 +445,7 @@ export default function ClassDetails() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-4 lg:grid-cols-3 gap-6 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-4 lg:grid-cols-3 gap-6">
         {/* Left Column: Class Info */}
         <div className="xl:col-span-1 lg:col-span-1 space-y-6">
           {/* Main Info Card */}
@@ -558,8 +558,8 @@ export default function ClassDetails() {
         </div>
 
         {/* Right Column: Roster */}
-        <div className="xl:col-span-3 lg:col-span-2 self-stretch">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-full min-h-[520px]">
+        <div className="xl:col-span-3 lg:col-span-2 relative min-h-[520px]">
+          <div className="lg:absolute lg:inset-0 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
             <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <h3 className="font-black text-slate-800 flex items-center gap-2">
                 <Users className="w-5 h-5 text-emerald-600" />
@@ -574,7 +574,7 @@ export default function ClassDetails() {
               </button>
             </div>
             
-            <div className="flex-1 overflow-auto p-0">
+            <div className="flex-1 overflow-auto min-h-0 p-0">
               {roster.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-slate-400 space-y-3">
                   <Users className="w-12 h-12 text-slate-200" />
@@ -603,10 +603,23 @@ export default function ClassDetails() {
                           </Link>
                         </td>
                         <td className="px-4 py-3 min-w-[220px]">
-                          <Link to={`/students/${student.id}`} className="font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">
-                            {language === 'ar'
-                              ? `${student.first_name_ar || ''} ${student.last_name_ar || ''}`.trim() || '-'
-                              : `${student.first_name_en || student.first_name_ar || ''} ${student.last_name_en || student.last_name_ar || ''}`.trim() || '-'}
+                          <Link to={`/students/${student.id}`} className="flex items-center gap-2.5 group-hover:text-emerald-700 transition-colors">
+                            {student.photo_url ? (
+                              <img
+                                src={student.photo_url}
+                                alt={student.first_name_ar || ''}
+                                className="w-8 h-8 rounded-full object-cover border border-emerald-200 shadow-2xs flex-shrink-0 group-hover:ring-2 group-hover:ring-emerald-500/50 transition-all"
+                                onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling && (e.target.nextSibling.style.display = 'flex'); }}
+                              />
+                            ) : null}
+                            <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold transition-all group-hover:ring-2 group-hover:ring-emerald-500/50 ${student.gender === 'MALE' ? 'bg-blue-100 text-blue-700' : 'bg-pink-100 text-pink-700'}`} style={student.photo_url ? { display: 'none' } : {}}>
+                              {student.first_name_ar ? student.first_name_ar.charAt(0) : t('students.default_avatar_char', 'ط')}
+                            </div>
+                            <span className="font-bold text-slate-900 group-hover:text-emerald-700">
+                              {language === 'ar'
+                                ? `${student.first_name_ar || ''} ${student.last_name_ar || ''}`.trim() || '-'
+                                : `${student.first_name_en || student.first_name_ar || ''} ${student.last_name_en || student.last_name_ar || ''}`.trim() || '-'}
+                            </span>
                           </Link>
                         </td>
                         <td className="px-4 py-3 text-xs text-slate-600">

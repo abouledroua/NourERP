@@ -805,7 +805,8 @@
     "track_name_fr": "Nom (Français) *",
     "track_description": "Description",
     "delete_track_title": "Supprimer le parcours",
-    "delete_track_msg": "Êtes-vous sûr de vouloir supprimer le parcours '{code}' ? Cette action est irréversible."
+    "delete_track_msg": "Êtes-vous sûr de vouloir supprimer le parcours '{code}' ? Cette action est irréversible.",
+    "tab_users": "Utilisateurs"
   },
   "device_modal": {
     "title": "Identification du poste de travail",
@@ -1268,5 +1269,39 @@
     "confirm_delete_desc": "Êtes-vous sûr de vouloir supprimer ce tuteur ? Cette action est irréversible.",
     "confirm_reset_title": "Réinitialiser le Mot de Passe",
     "confirm_reset_desc": "Êtes-vous sûr de vouloir réinitialiser le mot de passe ? Un nouveau mot de passe sera généré."
+  },
+  "users": {
+    "description": "Gérez les comptes autorisés à se connecter au système et leurs rôles.",
+    "add_user": "Ajouter un utilisateur",
+    "edit_user": "Modifier l'utilisateur",
+    "no_users": "Aucun utilisateur",
+    "you": "Vous",
+    "col_full_name": "Nom complet",
+    "col_username": "Nom d'utilisateur",
+    "col_role": "Rôle",
+    "col_contact": "Contact",
+    "col_last_login": "Dernière connexion",
+    "col_status": "Statut",
+    "col_actions": "Actions",
+    "phone": "Téléphone",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "password_confirm": "Confirmer le mot de passe",
+    "change_password_hint": "Nouveau mot de passe (laisser vide pour conserver l’actuel)",
+    "password_required": "Le mot de passe est obligatoire pour un nouvel utilisateur",
+    "password_too_short": "Le mot de passe doit contenir au moins 6 caractères",
+    "password_mismatch": "Les mots de passe ne correspondent pas",
+    "status_active": "Actif",
+    "status_inactive": "Inactif",
+    "activate_btn": "Activer",
+    "deactivate_btn": "Désactiver",
+    "deactivate_title": "Désactiver l'utilisateur",
+    "deactivate_msg": "{name} ne pourra plus se connecter. Continuer ?",
+    "role_super_admin": "Super administrateur",
+    "role_admin": "Administrateur",
+    "role_director": "Directeur",
+    "role_supervisor": "Surveillant",
+    "role_cashier": "Caissier",
+    "role_teacher": "Enseignant"
   }
 }

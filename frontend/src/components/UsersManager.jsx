@@ -1,0 +1,312 @@
+import React, { useState, useEffect } from 'react';
+import { Plus, Edit2, X, UserCheck, UserX, KeyRound } from 'lucide-react';
+import api from '../utils/api';
+import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
+import { useToast, useConfirm } from '../context/UIFeedbackContext';
+import { formatDateTime } from '../utils/formatters';
+
+const ROLES = ['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'SUPERVISOR', 'CASHIER', 'TEACHER'];
+
+const EMPTY_FORM = {
+  id: null,
+  username: '',
+  full_name: '',
+  email: '',
+  phone: '',
+  role: 'ADMIN',
+  status: 'ACTIVE',
+  password: '',
+  password_confirm: ''
+};
+
+const inputCls = 'w-full border border-slate-200 rounded-xl p-2.5 text-sm bg-slate-50 focus:ring-2 focus:ring-emerald-500 focus:outline-none';
+
+export default function UsersManager({ onCountChange }) {
+  const { t } = useLanguage();
+  const { user: currentUser } = useAuth();
+  const toast = useToast();
+  const confirm = useConfirm();
+
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
+
+  const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN';
+  const assignableRoles = isSuperAdmin ? ROLES : ROLES.filter(r => r !== 'SUPER_ADMIN');
+
+  const fetchUsers = async () => {
+    try {
+      setLoading(true);
+      const res = await api.get('/auth/users');
+      if (res.success) {
+        setUsers(res.data || []);
+        onCountChange?.((res.data || []).length);
+      }
+    } catch (err) {
+      toast.error(err.message || t('toast.error'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const roleLabel = (role) => t(`users.role_${role.toLowerCase()}`, role);
+
+  const canEdit = (u) => isSuperAdmin || u.role !== 'SUPER_ADMIN';
+
+  const openModal = (u = null) => {
+    setForm(u ? { ...EMPTY_FORM, ...u, email: u.email || '', phone: u.phone || '', password: '', password_confirm: '' } : EMPTY_FORM);
+    setShowModal(true);
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    if (!form.id && !form.password) {
+      toast.error(t('users.password_required'));
+      return;
+    }
+    if (form.password && form.password.length < 6) {
+      toast.error(t('users.password_too_short'));
+      return;
+    }
+    if (form.password !== form.password_confirm) {
+      toast.error(t('users.password_mismatch'));
+      return;
+    }
+
+    const payload = {
+      username: form.username.trim(),
+      full_name: form.full_name.trim(),
+      email: form.email.trim(),
+      phone: form.phone.trim(),
+      role: form.role
+    };
+    if (form.password) payload.password = form.password;
+    if (form.id) payload.status = form.status;
+
+    try {
+      setSaving(true);
+      const res = form.id
+        ? await api.put(`/auth/users/${form.id}`, payload)
+        : await api.post('/auth/users', payload);
+      if (res.success) {
+        toast.success(res.message || t('toast.success'));
+        setShowModal(false);
+        fetchUsers();
+      }
+    } catch (err) {
+      toast.error(err.message || t('toast.error'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleStatus = async (u) => {
+    const deactivate = u.status === 'ACTIVE';
+    if (deactivate) {
+      const ok = await confirm({
+        title: t('users.deactivate_title'),
+        message: t('users.deactivate_msg', { name: u.full_name }),
+        confirmText: t('users.deactivate_btn'),
+        cancelText: t('dialog.cancel_btn'),
+        type: 'danger'
+      });
+      if (!ok) return;
+    }
+    try {
+      const res = await api.put(`/auth/users/${u.id}`, { status: deactivate ? 'INACTIVE' : 'ACTIVE' });
+      if (res.success) {
+        toast.success(res.message || t('toast.success'));
+        fetchUsers();
+      }
+    } catch (err) {
+      toast.error(err.message || t('toast.error'));
+    }
+  };
+
+  const isSelf = form.id && form.id === currentUser?.id;
+
+  return (
+    <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+      <div className="flex justify-between items-center gap-3">
+        <p className="text-xs text-slate-500">{t('users.description')}</p>
+        <button
+          onClick={() => openModal()}
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs shrink-0"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>{t('users.add_user')}</span>
+        </button>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs rtl:text-right ltr:text-left border-collapse">
+          <thead>
+            <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+              <th className="p-2.5">{t('users.col_full_name')}</th>
+              <th className="p-2.5">{t('users.col_username')}</th>
+              <th className="p-2.5">{t('users.col_role')}</th>
+              <th className="p-2.5">{t('users.col_contact')}</th>
+              <th className="p-2.5">{t('users.col_last_login')}</th>
+              <th className="p-2.5">{t('users.col_status')}</th>
+              <th className="p-2.5 text-center">{t('users.col_actions')}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {loading && (
+              <tr><td colSpan="7" className="p-4 text-center text-slate-400">…</td></tr>
+            )}
+            {!loading && users.length === 0 && (
+              <tr><td colSpan="7" className="p-4 text-center text-slate-400 italic">{t('users.no_users')}</td></tr>
+            )}
+            {users.map(u => (
+              <tr key={u.id} className="hover:bg-slate-50">
+                <td className="p-2.5 font-bold text-slate-900">
+                  {u.full_name}
+                  {u.id === currentUser?.id && (
+                    <span className="ms-1.5 px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px]">{t('users.you')}</span>
+                  )}
+                </td>
+                <td className="p-2.5 font-mono">{u.username}</td>
+                <td className="p-2.5">
+                  <span className="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[10px] font-bold">{roleLabel(u.role)}</span>
+                </td>
+                <td className="p-2.5 text-slate-500">
+                  <div className="font-mono">{u.phone || '-'}</div>
+                  <div className="text-[10px]">{u.email || ''}</div>
+                </td>
+                <td className="p-2.5 text-slate-500">{u.last_login ? formatDateTime(u.last_login) : '-'}</td>
+                <td className="p-2.5">
+                  <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold ${
+                    u.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                  }`}>
+                    {u.status === 'ACTIVE' ? t('users.status_active') : t('users.status_inactive')}
+                  </span>
+                </td>
+                <td className="p-2.5">
+                  {canEdit(u) && (
+                    <div className="flex items-center justify-center gap-1">
+                      <button
+                        onClick={() => openModal(u)}
+                        className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                        title={t('users.edit_user')}
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                      {u.id !== currentUser?.id && (
+                        <button
+                          onClick={() => handleToggleStatus(u)}
+                          className={`p-1.5 rounded-lg transition-colors ${
+                            u.status === 'ACTIVE'
+                              ? 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'
+                              : 'text-slate-400 hover:text-emerald-600 hover:bg-emerald-50'
+                          }`}
+                          title={u.status === 'ACTIVE' ? t('users.deactivate_btn') : t('users.activate_btn')}
+                        >
+                          {u.status === 'ACTIVE' ? <UserX className="w-4 h-4" /> : <UserCheck className="w-4 h-4" />}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {showModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-slate-100 flex flex-col max-h-[90vh]">
+            <div className="flex items-center justify-between p-6 border-b border-slate-100">
+              <h3 className="font-bold text-lg text-slate-900">
+                {form.id ? t('users.edit_user') : t('users.add_user')}
+              </h3>
+              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto">
+              <form id="user-form" onSubmit={handleSave} className="space-y-4" autoComplete="off">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{t('users.col_full_name')} *</label>
+                  <input type="text" required value={form.full_name}
+                    onChange={e => setForm({ ...form, full_name: e.target.value })} className={inputCls} />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">{t('users.col_username')} *</label>
+                    <input type="text" required value={form.username} autoComplete="off"
+                      onChange={e => setForm({ ...form, username: e.target.value })} className={`${inputCls} font-mono`} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">{t('users.col_role')} *</label>
+                    <select value={form.role} disabled={isSelf}
+                      onChange={e => setForm({ ...form, role: e.target.value })} className={`${inputCls} disabled:opacity-60`}>
+                      {assignableRoles.map(r => <option key={r} value={r}>{roleLabel(r)}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">{t('users.phone')}</label>
+                    <input type="text" value={form.phone}
+                      onChange={e => setForm({ ...form, phone: e.target.value })} className={`${inputCls} font-mono`} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">{t('users.email')}</label>
+                    <input type="email" value={form.email}
+                      onChange={e => setForm({ ...form, email: e.target.value })} className={inputCls} />
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-100">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-2">
+                    <KeyRound className="w-3.5 h-3.5" />
+                    {form.id ? t('users.change_password_hint') : t('users.password')}
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <input type="password" placeholder={t('users.password')} value={form.password}
+                      autoComplete="new-password" required={!form.id}
+                      onChange={e => setForm({ ...form, password: e.target.value })} className={inputCls} />
+                    <input type="password" placeholder={t('users.password_confirm')} value={form.password_confirm}
+                      autoComplete="new-password" required={!form.id || !!form.password}
+                      onChange={e => setForm({ ...form, password_confirm: e.target.value })} className={inputCls} />
+                  </div>
+                </div>
+
+                {form.id && !isSelf && (
+                  <div className="flex items-center gap-2 pt-2">
+                    <input type="checkbox" id="user_active" checked={form.status === 'ACTIVE'}
+                      onChange={e => setForm({ ...form, status: e.target.checked ? 'ACTIVE' : 'INACTIVE' })}
+                      className="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500" />
+                    <label htmlFor="user_active" className="text-sm font-bold text-slate-700">{t('users.status_active')}</label>
+                  </div>
+                )}
+              </form>
+            </div>
+
+            <div className="p-6 border-t border-slate-100 flex justify-end gap-3 bg-slate-50/50">
+              <button type="button" onClick={() => setShowModal(false)}
+                className="px-4 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-bold text-sm transition-colors">
+                {t('dialog.cancel_btn', 'Cancel')}
+              </button>
+              <button type="submit" form="user-form" disabled={saving}
+                className="px-6 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm transition-all shadow-md shadow-emerald-600/30 flex items-center gap-2 disabled:opacity-50">
+                {saving && <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />}
+                {t('common.save', 'Save')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

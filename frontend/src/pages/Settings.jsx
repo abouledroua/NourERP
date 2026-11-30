@@ -16,9 +16,12 @@ import {
   Plus,
   Edit2,
   Trash2,
-  X
+  X,
+  Users
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import UsersManager from '../components/UsersManager';
+import { useAuth } from '../context/AuthContext';
 import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
 import { useSettings } from '../context/SettingsContext';
@@ -29,6 +32,8 @@ export default function Settings() {
   const { settings: globalSettings, refreshSettings } = useSettings();
   const toast = useToast();
   const confirm = useConfirm();
+  const { user: currentUser } = useAuth();
+  const canManageUsers = ['SUPER_ADMIN', 'ADMIN'].includes(currentUser?.role);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get('tab') || 'general';
@@ -289,6 +294,17 @@ export default function Settings() {
           <Laptop className="w-4 h-4" />
           <span>{t('settings.tab_devices')} ({devices.length})</span>
         </button>
+        {canManageUsers && (
+          <button
+            onClick={() => setActiveTab('users')}
+            className={`px-4 py-2 rounded-2xl transition-all flex items-center gap-2 ${
+              activeTab === 'users' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            <span>{t('settings.tab_users')}</span>
+          </button>
+        )}
         <button
           onClick={() => setActiveTab('backup')}
           className={`px-4 py-2 rounded-2xl transition-all flex items-center gap-2 ${
@@ -636,6 +652,9 @@ export default function Settings() {
           </table>
         </div>
       )}
+
+      {/* TAB: USERS */}
+      {activeTab === 'users' && canManageUsers && <UsersManager />}
 
       {/* TAB 5: BACKUP & RESTORE */}
       {activeTab === 'backup' && (

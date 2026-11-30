@@ -806,7 +806,8 @@
     "track_name_fr": "الاسم (بالفرنسية) *",
     "track_description": "الوصف",
     "delete_track_title": "حذف المسار",
-    "delete_track_msg": "هل أنت متأكد من رغبتك في حذف المسار '{code}'؟ لا يمكن التراجع عن هذا الإجراء."
+    "delete_track_msg": "هل أنت متأكد من رغبتك في حذف المسار '{code}'؟ لا يمكن التراجع عن هذا الإجراء.",
+    "tab_users": "المستخدمون"
   },
   "device_modal": {
     "title": "تسمية وتوثيق محطة العمل",
@@ -1269,5 +1270,39 @@
     "confirm_delete_desc": "هل أنت متأكد من رغبتك في حذف هذا الولي؟ هذا الإجراء لا يمكن التراجع عنه.",
     "confirm_reset_title": "إعادة تعيين كلمة المرور",
     "confirm_reset_desc": "هل أنت متأكد من إعادة تعيين كلمة المرور؟ سيتم إنشاء كلمة مرور جديدة وإلغاء القديمة."
+  },
+  "users": {
+    "description": "إدارة الحسابات المسموح لها بالدخول إلى النظام وأدوارها.",
+    "add_user": "إضافة مستخدم",
+    "edit_user": "تعديل المستخدم",
+    "no_users": "لا يوجد مستخدمون",
+    "you": "أنت",
+    "col_full_name": "الاسم الكامل",
+    "col_username": "اسم المستخدم",
+    "col_role": "الدور",
+    "col_contact": "الاتصال",
+    "col_last_login": "آخر دخول",
+    "col_status": "الحالة",
+    "col_actions": "الإجراءات",
+    "phone": "الهاتف",
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "password_confirm": "تأكيد كلمة المرور",
+    "change_password_hint": "كلمة مرور جديدة (اتركها فارغة للإبقاء على الحالية)",
+    "password_required": "كلمة المرور مطلوبة للمستخدم الجديد",
+    "password_too_short": "يجب أن تتكون كلمة المرور من 6 أحرف على الأقل",
+    "password_mismatch": "كلمتا المرور غير متطابقتين",
+    "status_active": "نشط",
+    "status_inactive": "معطل",
+    "activate_btn": "تفعيل",
+    "deactivate_btn": "تعطيل",
+    "deactivate_title": "تعطيل المستخدم",
+    "deactivate_msg": "لن يتمكن {name} من تسجيل الدخول بعد الآن. هل تريد المتابعة؟",
+    "role_super_admin": "مدير عام",
+    "role_admin": "مسؤول",
+    "role_director": "مدير",
+    "role_supervisor": "مشرف",
+    "role_cashier": "أمين الصندوق",
+    "role_teacher": "أستاذ"
   }
 }

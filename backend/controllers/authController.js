@@ -209,6 +209,13 @@ export async function createUser(req, res) {
     return res.status(400).json({ success: false, message: 'الحقول الأساسية مطلوبة / Required fields missing' });
   }
 
+  if (role && !VALID_ROLES.includes(role)) {
+    return res.status(400).json({ success: false, message: 'دور غير صالح / Invalid role' });
+  }
+  if (role === 'SUPER_ADMIN' && req.user.role !== 'SUPER_ADMIN') {
+    return res.status(403).json({ success: false, message: 'ليس لديك صلاحية لإنشاء هذا الدور / Not allowed to create this role' });
+  }
+
   try {
     const salt = await bcrypt.genSalt(10);
     const hash = await bcrypt.hash(password, salt);
@@ -222,6 +229,66 @@ export async function createUser(req, res) {
     res.status(201).json({ success: true, message: 'تم إنشاء المستخدم بنجاح / User created successfully', id: result.insertId });
   } catch (err) {
     res.status(400).json({ success: false, message: 'اسم المستخدم موجود مسبقاً أو حدث خطأ / Username already exists or error: ' + err.message });
+  }
+}
+
+const VALID_ROLES = ['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'TEACHER', 'CASHIER', 'SUPERVISOR'];
+
+export async function updateUser(req, res) {
+  const { id } = req.params;
+  const { username, password, full_name, email, phone, role, status } = req.body;
+  const targetId = parseInt(id, 10);
+
+  try {
+    const existing = await query('SELECT id, role FROM users WHERE id = ?', [targetId]);
+    if (existing.length === 0) {
+      return res.status(404).json({ success: false, message: 'المستخدم غير موجود / User not found' });
+    }
+
+    // Only a SUPER_ADMIN may modify a SUPER_ADMIN account or grant that role
+    if ((existing[0].role === 'SUPER_ADMIN' || role === 'SUPER_ADMIN') && req.user.role !== 'SUPER_ADMIN') {
+      return res.status(403).json({ success: false, message: 'ليس لديك صلاحية لتعديل هذا الحساب / Not allowed to modify this account' });
+    }
+    if (role !== undefined && !VALID_ROLES.includes(role)) {
+      return res.status(400).json({ success: false, message: 'دور غير صالح / Invalid role' });
+    }
+    if (status !== undefined && !['ACTIVE', 'INACTIVE'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'حالة غير صالحة / Invalid status' });
+    }
+    // Prevent locking yourself out
+    if (targetId === req.user.id && ((status && status !== 'ACTIVE') || (role && role !== existing[0].role))) {
+      return res.status(400).json({ success: false, message: 'لا يمكنك تعطيل حسابك أو تغيير دورك / You cannot deactivate your own account or change your own role' });
+    }
+
+    const cols = [];
+    const vals = [];
+    if (username !== undefined && username.trim()) { cols.push('username = ?'); vals.push(username.trim()); }
+    if (full_name !== undefined && full_name.trim()) { cols.push('full_name = ?'); vals.push(full_name.trim()); }
+    if (email !== undefined) { cols.push('email = ?'); vals.push(email || null); }
+    if (phone !== undefined) { cols.push('phone = ?'); vals.push(phone || null); }
+    if (role !== undefined) { cols.push('role = ?'); vals.push(role); }
+    if (status !== undefined) { cols.push('status = ?'); vals.push(status); }
+    if (password) {
+      const hash = await bcrypt.hash(password, await bcrypt.genSalt(10));
+      cols.push('password_hash = ?');
+      vals.push(hash);
+    }
+
+    if (cols.length === 0) {
+      return res.status(400).json({ success: false, message: 'لا توجد حقول للتعديل / No fields to update' });
+    }
+
+    vals.push(targetId);
+    await query(`UPDATE users SET ${cols.join(', ')} WHERE id = ?`, vals);
+
+    await logAudit(req.user.id, req.deviceId, req.workstationName, 'UPDATE', 'users', targetId,
+      { username, role, status, password_changed: !!password }, req.ip);
+    res.json({ success: true, message: 'تم تحديث المستخدم بنجاح / User updated successfully' });
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') {
+      return res.status(400).json({ success: false, message: 'اسم المستخدم موجود مسبقاً / Username already exists' });
+    }
+    res.status(500).json({ success: false, message: err.message });
   }
 }
 

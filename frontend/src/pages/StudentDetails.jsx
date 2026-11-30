@@ -35,6 +35,7 @@ import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
+import EnrollmentFormModal from '../components/EnrollmentFormModal';
 import { formatCurrency, formatDate } from '../utils/formatters';
 import Modal from '../components/Modal';
 import PhotoUpload from '../components/PhotoUpload';
@@ -61,6 +62,7 @@ export default function StudentDetails() {
   const [classes, setClasses] = useState([]);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+  const [enrollmentFormFor, setEnrollmentFormFor] = useState(null);
   const [assignFormData, setAssignFormData] = useState({
     class_id: '',
     roll_number: '',
@@ -1104,11 +1106,11 @@ export default function StudentDetails() {
                     <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
                       <button
                         type="button"
-                        onClick={() => window.print()}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 border border-transparent hover:border-slate-200 transition-all"
+                        onClick={() => setEnrollmentFormFor(ac)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-700 hover:bg-emerald-50 border border-transparent hover:border-emerald-200 transition-all"
                       >
-                        <Printer className="w-3.5 h-3.5" />
-                        <span>{t('students.print_dossier', 'طباعة الملف')}</span>
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>{t('enroll_form.button')}</span>
                       </button>
                       <div className="flex items-center gap-2">
                         {can('students.assign_class') && (
@@ -2013,6 +2015,15 @@ export default function StudentDetails() {
           </div>
         </form>
       </Modal>
+
+      {enrollmentFormFor && dossier?.student && (
+        <EnrollmentFormModal
+          student={dossier.student}
+          enrollment={enrollmentFormFor}
+          guardians={dossier.guardians || []}
+          onClose={() => setEnrollmentFormFor(null)}
+        />
+      )}
     </div>
   );
 }

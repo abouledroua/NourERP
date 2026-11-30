@@ -263,10 +263,18 @@ export async function getStudentDossier(req, res) {
         c.classroom,
         c.capacity,
         c.status AS class_status,
+        c.matricule AS class_matricule,
+        c.pricing_type,
+        c.pricing_value,
+        c.schedule_info,
         y.name AS academic_year_name,
         t.code AS track_code,
         t.name_ar AS track_name_ar,
         t.name_en AS track_name_en,
+        t.name_fr AS track_name_fr,
+        sub.name_ar AS subject_name_ar,
+        sub.name_en AS subject_name_en,
+        sub.name_fr AS subject_name_fr,
         CONCAT(tea.first_name, ' ', tea.last_name) AS homeroom_teacher_name,
         tea.phone AS homeroom_teacher_phone,
         COALESCE(se.enrollment_status, 'ACTIVE') AS enrollment_status,
@@ -277,6 +285,7 @@ export async function getStudentDossier(req, res) {
       JOIN academic_tracks t ON c.academic_track_id = t.id
       JOIN academic_years y ON c.academic_year_id = y.id
       LEFT JOIN teachers tea ON c.homeroom_teacher_id = tea.id
+      LEFT JOIN subjects sub ON c.subject_id = sub.id
       LEFT JOIN student_enrollments se ON se.class_id = c.id AND se.student_id = ?
       WHERE se.student_id = ? OR c.id = ?
       ORDER BY c.grade_level ASC, c.name ASC

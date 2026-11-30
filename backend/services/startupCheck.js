@@ -144,6 +144,17 @@ export async function checkAndInitializeDefaults() {
       );
     }
 
+    // 6. Ensure 'users.permissions' exists (NULL = use role defaults)
+    try {
+      const permCols = await query("SHOW COLUMNS FROM users LIKE 'permissions'");
+      if (permCols.length === 0) {
+        await query("ALTER TABLE users ADD COLUMN permissions JSON NULL AFTER role");
+        console.log("[STARTUP-CHECK] Added column 'permissions' to 'users' table.");
+      }
+    } catch (colErr) {
+      console.error("[STARTUP-CHECK] Error checking users.permissions column:", colErr.message);
+    }
+
     // 6. Ensure 'guardians' and mapping tables exist
     try {
       await query(`

@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { uploadStudentPhoto, uploadTeacherPhoto } from '../middlewares/uploadMiddleware.js';
-import { authenticateToken } from '../middlewares/auth.js';
+import { authenticateToken, requirePermission } from '../middlewares/auth.js';
 
 const router = Router();
 
 // Upload student photo -> /Uploads/Students/student-xxx.jpg
-router.post('/student', authenticateToken, uploadStudentPhoto.single('photo'), (req, res) => {
+router.post('/student', authenticateToken, requirePermission('students.create', 'students.edit'), uploadStudentPhoto.single('photo'), (req, res) => {
   if (!req.file) {
     return res.status(400).json({ success: false, message: 'لم يتم إرسال ملف الصورة / No file uploaded' });
   }
@@ -21,7 +21,7 @@ router.post('/student', authenticateToken, uploadStudentPhoto.single('photo'), (
 });
 
 // Upload teacher photo -> /Uploads/Teachers/teacher-xxx.jpg
-router.post('/teacher', authenticateToken, uploadTeacherPhoto.single('photo'), (req, res) => {
+router.post('/teacher', authenticateToken, requirePermission('teachers.create', 'teachers.edit'), uploadTeacherPhoto.single('photo'), (req, res) => {
   if (!req.file) {
     return res.status(400).json({ success: false, message: 'لم يتم إرسال ملف الصورة / No file uploaded' });
   }

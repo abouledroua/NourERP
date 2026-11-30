@@ -15,6 +15,7 @@ import {
   GraduationCap
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { toast, confirmDialog } from '../context/UIFeedbackContext';
 import api from '../utils/api';
 import Modal from '../components/Modal';
@@ -24,6 +25,8 @@ import CustomSelect from '../components/CustomSelect';
 
 export default function Announcements() {
   const { t } = useLanguage();
+
+  const { can } = useAuth();
 
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -180,6 +183,7 @@ export default function Announcements() {
           </div>
         </div>
 
+        {can('announcements.create') && (
         <button
           onClick={handleOpenAdd}
           className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-bold text-xs shadow-md shadow-emerald-600/20 hover:shadow-emerald-600/30 transition-all flex-shrink-0"
@@ -187,6 +191,7 @@ export default function Announcements() {
           <Plus className="w-4 h-4" />
           <span>{t('announcements.dispatch_new', 'نشر إعلان جديد')}</span>
         </button>
+        )}
       </div>
 
       {/* Filter and Search Bar */}
@@ -280,6 +285,7 @@ export default function Announcements() {
                   </div>
 
                   <div className="flex items-center gap-1">
+                    {can('announcements.edit') && (
                     <button
                       onClick={() => handleOpenEdit(ann)}
                       className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-slate-100 rounded-lg transition-colors"
@@ -287,6 +293,8 @@ export default function Announcements() {
                     >
                       <Edit className="w-4 h-4" />
                     </button>
+                    )}
+                    {can('announcements.delete') && (
                     <button
                       onClick={() => handleDelete(ann.id)}
                       className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
@@ -294,6 +302,7 @@ export default function Announcements() {
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
+                    )}
                   </div>
                 </div>
 

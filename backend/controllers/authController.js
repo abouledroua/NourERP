@@ -3,6 +3,9 @@ import jwt from 'jsonwebtoken';
 import { query } from '../config/db.js';
 import { logAudit, cleanIp, generateDeviceKey } from '../middlewares/deviceGuard.js';
 import { checkAndInitializeDefaults } from '../services/startupCheck.js';
+import { effectivePermissions, sanitizePermissions, catalogForClient, roleDefaultPermissions } from '../config/permissions.js';
+import { invalidateUserPermissions } from '../middlewares/auth.js';
+import { notifyUser } from '../services/liveEvents.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'alnour_secret_key_2026_secure_jwt_token_academic';
 
@@ -78,7 +81,7 @@ export async function login(req, res) {
     res.json({
       success: true,
       token,
-      user: tokenPayload,
+      user: { ...tokenPayload, permissions: effectivePermissions(user) },
       deviceExists,
       deviceKey,
       workstationName
@@ -184,11 +187,12 @@ export async function registerDevice(req, res) {
 
 export async function getProfile(req, res) {
   try {
-    const users = await query('SELECT id, username, full_name, email, phone, role, status, last_login, created_at FROM users WHERE id = ?', [req.user.id]);
+    const users = await query('SELECT id, username, full_name, email, phone, role, permissions, status, last_login, created_at FROM users WHERE id = ?', [req.user.id]);
     if (users.length === 0) {
       return res.status(404).json({ success: false, message: 'المستخدم غير موجود / User not found' });
     }
-    res.json({ success: true, user: users[0] });
+    const { permissions, ...profile } = users[0];
+    res.json({ success: true, user: { ...profile, permissions: effectivePermissions(users[0]) } });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -196,15 +200,23 @@ export async function getProfile(req, res) {
 
 export async function listUsers(req, res) {
   try {
-    const users = await query('SELECT id, username, full_name, email, phone, role, status, last_login, created_at FROM users ORDER BY created_at DESC');
-    res.json({ success: true, data: users });
+    const users = await query('SELECT id, username, full_name, email, phone, role, permissions, status, last_login, created_at FROM users ORDER BY created_at DESC');
+    res.json({
+      success: true,
+      data: users.map(u => {
+        const perms = effectivePermissions(u);
+        const defaults = roleDefaultPermissions(u.role);
+        const custom = u.permissions != null && (perms.length !== defaults.length || perms.some(p => !defaults.includes(p)));
+        return { ...u, permissions: perms, custom_permissions: custom };
+      })
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
 }
 
 export async function createUser(req, res) {
-  const { username, password, full_name, email, phone, role } = req.body;
+  const { username, password, full_name, email, phone, role, permissions } = req.body;
   if (!username || !password || !full_name) {
     return res.status(400).json({ success: false, message: 'الحقول الأساسية مطلوبة / Required fields missing' });
   }
@@ -220,23 +232,33 @@ export async function createUser(req, res) {
     const salt = await bcrypt.genSalt(10);
     const hash = await bcrypt.hash(password, salt);
     const result = await query(
-      `INSERT INTO users (username, password_hash, full_name, email, phone, role, status)
-       VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE')`,
-      [username, hash, full_name, email || null, phone || null, role || 'TEACHER']
+      `INSERT INTO users (username, password_hash, full_name, email, phone, role, permissions, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'ACTIVE')`,
+      [username, hash, full_name, email || null, phone || null, role || 'TEACHER', permsToStore(permissions)]
     );
 
-    await logAudit(req.user.id, req.deviceId, req.workstationName, 'CREATE', 'users', result.insertId, { username, role }, req.ip);
+    await logAudit(req.user.id, req.deviceId, req.workstationName, 'CREATE', 'users', result.insertId, { username, role, permissions: sanitizePermissions(permissions) }, req.ip);
     res.status(201).json({ success: true, message: 'تم إنشاء المستخدم بنجاح / User created successfully', id: result.insertId });
   } catch (err) {
     res.status(400).json({ success: false, message: 'اسم المستخدم موجود مسبقاً أو حدث خطأ / Username already exists or error: ' + err.message });
   }
 }
 
+// null/undefined => role defaults; array => explicit list
+function permsToStore(permissions) {
+  const clean = sanitizePermissions(permissions);
+  return clean ? JSON.stringify(clean) : null;
+}
+
+export function getPermissionCatalog(req, res) {
+  res.json({ success: true, data: catalogForClient() });
+}
+
 const VALID_ROLES = ['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'TEACHER', 'CASHIER', 'SUPERVISOR'];
 
 export async function updateUser(req, res) {
   const { id } = req.params;
-  const { username, password, full_name, email, phone, role, status } = req.body;
+  const { username, password, full_name, email, phone, role, status, permissions } = req.body;
   const targetId = parseInt(id, 10);
 
   try {
@@ -268,6 +290,7 @@ export async function updateUser(req, res) {
     if (phone !== undefined) { cols.push('phone = ?'); vals.push(phone || null); }
     if (role !== undefined) { cols.push('role = ?'); vals.push(role); }
     if (status !== undefined) { cols.push('status = ?'); vals.push(status); }
+    if (permissions !== undefined) { cols.push('permissions = ?'); vals.push(permsToStore(permissions)); }
     if (password) {
       const hash = await bcrypt.hash(password, await bcrypt.genSalt(10));
       cols.push('password_hash = ?');
@@ -280,9 +303,11 @@ export async function updateUser(req, res) {
 
     vals.push(targetId);
     await query(`UPDATE users SET ${cols.join(', ')} WHERE id = ?`, vals);
+    invalidateUserPermissions(targetId);
+    notifyUser(targetId, 'access-changed', { status: status || null });
 
     await logAudit(req.user.id, req.deviceId, req.workstationName, 'UPDATE', 'users', targetId,
-      { username, role, status, password_changed: !!password }, req.ip);
+      { username, role, status, password_changed: !!password, permissions: permissions === undefined ? undefined : sanitizePermissions(permissions) }, req.ip);
     res.json({ success: true, message: 'تم تحديث المستخدم بنجاح / User updated successfully' });
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') {

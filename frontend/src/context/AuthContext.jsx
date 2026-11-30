@@ -65,6 +65,60 @@ export function AuthProvider({ children }) {
     throw new Error(res.message || 'Login failed');
   };
 
+  // Keep permissions live: the server pushes "access-changed" (Server-Sent Events)
+  // when an administrator edits this user. A focus refresh, a refresh after any
+  // "forbidden" response and a slow poll cover dropped connections.
+  useEffect(() => {
+    if (!token) return;
+    let disposed = false;
+
+    const refresh = async () => {
+      try {
+        const res = await api.get('/auth/profile');
+        if (disposed || !res.success || !res.user) return;
+        if (res.user.status && res.user.status !== 'ACTIVE') {
+          logout();
+          return;
+        }
+        setUser(prev => {
+          const same = prev && JSON.stringify(prev) === JSON.stringify(res.user);
+          if (!same) localStorage.setItem('alnour_user', JSON.stringify(res.user));
+          return same ? prev : res.user;
+        });
+      } catch { /* a 401 is handled by the api helper */ }
+    };
+
+    let source = null;
+    if (typeof EventSource !== 'undefined') {
+      source = new EventSource(`/api/auth/events?token=${encodeURIComponent(token)}`);
+      source.addEventListener('access-changed', refresh);
+      source.addEventListener('ready', refresh); // also catches changes missed while disconnected
+    }
+
+    window.addEventListener('focus', refresh);
+    window.addEventListener('alnour:access-denied', refresh);
+    const poll = setInterval(refresh, 30000);
+
+    return () => {
+      disposed = true;
+      if (source) source.close();
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('alnour:access-denied', refresh);
+      clearInterval(poll);
+    };
+  }, [token]);
+
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
+
+  // can('students.create') or can(['finance.view', 'teachers.pay']) => true if ANY is granted.
+  // While permissions are still unknown (old cached session), allow and let the server decide.
+  const can = (perm) => {
+    if (!user) return false;
+    if (isSuperAdmin || !Array.isArray(user.permissions)) return true;
+    const list = Array.isArray(perm) ? perm : [perm];
+    return list.some(p => user.permissions.includes(p));
+  };
+
   const logout = () => {
     setUser(null);
     setToken(null);
@@ -82,6 +136,8 @@ export function AuthProvider({ children }) {
       logout, 
       workstationName: workstationNameState, 
       updateWorkstation,
+      can,
+      isSuperAdmin,
       deviceKey: getWorkstationFingerprint() 
     }}>
       {children}

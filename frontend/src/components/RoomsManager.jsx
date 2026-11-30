@@ -14,11 +14,13 @@ import {
 } from 'lucide-react';
 import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { useToast, useConfirm } from '../context/UIFeedbackContext';
 import Modal from './Modal';
 
 export default function RoomsManager({ onRoomsChange }) {
   const { t, isRTL } = useLanguage();
+  const { can } = useAuth();
   const toast = useToast();
   const confirm = useConfirm();
 
@@ -193,6 +195,7 @@ export default function RoomsManager({ onRoomsChange }) {
           </p>
         </div>
 
+        {can('rooms.create') && (
         <button
           onClick={handleOpenAdd}
           className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-bold shadow-md shadow-emerald-600/30 transition-all"
@@ -200,6 +203,7 @@ export default function RoomsManager({ onRoomsChange }) {
           <Plus className="w-4 h-4" />
           <span>{t('rooms.add_btn', 'إضافة قاعة جديدة')}</span>
         </button>
+        )}
       </div>
 
       {/* Summary KPI Cards */}
@@ -341,6 +345,7 @@ export default function RoomsManager({ onRoomsChange }) {
                     </td>
                     <td className="py-3 px-4 text-center">
                       <div className="flex items-center justify-center gap-1">
+                        {can('rooms.edit') && (
                         <button
                           onClick={() => handleOpenEdit(r)}
                           title={t('common.edit', 'تعديل')}
@@ -348,6 +353,8 @@ export default function RoomsManager({ onRoomsChange }) {
                         >
                           <Edit className="w-4 h-4" />
                         </button>
+                        )}
+                        {can('rooms.delete') && (
                         <button
                           onClick={() => handleDelete(r)}
                           title={t('common.delete', 'حذف')}
@@ -355,6 +362,7 @@ export default function RoomsManager({ onRoomsChange }) {
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
+                        )}
                       </div>
                     </td>
                   </tr>

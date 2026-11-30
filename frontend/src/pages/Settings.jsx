@@ -32,8 +32,13 @@ export default function Settings() {
   const { settings: globalSettings, refreshSettings } = useSettings();
   const toast = useToast();
   const confirm = useConfirm();
-  const { user: currentUser } = useAuth();
-  const canManageUsers = ['SUPER_ADMIN', 'ADMIN'].includes(currentUser?.role);
+  const { can, isSuperAdmin } = useAuth();
+  const canManageUsers = isSuperAdmin;
+  const canEditGeneral = can('settings.edit_general');
+  const canManageTracks = can('settings.manage_tracks');
+  const canManageDevices = can('settings.manage_devices');
+  const canBackup = can('settings.backup');
+  const canRestore = can('settings.restore');
 
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get('tab') || 'general';
@@ -108,10 +113,11 @@ export default function Settings() {
 
   const fetchFullSettings = async () => {
     try {
+      const empty = Promise.resolve({ success: false });
       const [sRes, dRes, bRes] = await Promise.all([
         api.get('/settings'),
-        api.get('/auth/devices'),
-        api.get('/settings/backups')
+        canManageDevices ? api.get('/auth/devices').catch(() => ({ success: false })) : empty,
+        (canBackup || canRestore) ? api.get('/settings/backups').catch(() => ({ success: false })) : empty
       ]);
 
       if (sRes.success) {
@@ -285,7 +291,7 @@ export default function Settings() {
           <Calendar className="w-4 h-4" />
           <span>{t('settings.tab_years')}</span>
         </button>
-        <button
+        {canManageDevices && (<button
           onClick={() => setActiveTab('devices')}
           className={`px-4 py-2 rounded-2xl transition-all flex items-center gap-2 ${
             activeTab === 'devices' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'
@@ -293,7 +299,7 @@ export default function Settings() {
         >
           <Laptop className="w-4 h-4" />
           <span>{t('settings.tab_devices')} ({devices.length})</span>
-        </button>
+        </button>)}
         {canManageUsers && (
           <button
             onClick={() => setActiveTab('users')}
@@ -305,7 +311,7 @@ export default function Settings() {
             <span>{t('settings.tab_users')}</span>
           </button>
         )}
-        <button
+        {(canBackup || canRestore) && (<button
           onClick={() => setActiveTab('backup')}
           className={`px-4 py-2 rounded-2xl transition-all flex items-center gap-2 ${
             activeTab === 'backup' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'
@@ -313,13 +319,14 @@ export default function Settings() {
         >
           <Database className="w-4 h-4" />
           <span>{t('settings.tab_backup')}</span>
-        </button>
+        </button>)}
       </div>
 
       {/* TAB 1: GENERAL BRANDING */}
       {activeTab === 'general' && (
         <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-6">
           <form onSubmit={handleSaveGeneral} className="space-y-4 text-xs">
+            <fieldset disabled={!canEditGeneral} className="space-y-4 disabled:opacity-80">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">{t('settings.school_name_ar')} *</label>
@@ -391,7 +398,8 @@ export default function Settings() {
               />
             </div>
 
-            <div className="flex justify-end pt-4 border-t border-slate-100">
+            </fieldset>
+            {canEditGeneral && <div className="flex justify-end pt-4 border-t border-slate-100">
               <button
                 type="submit"
                 disabled={saving}
@@ -400,7 +408,7 @@ export default function Settings() {
                 <Save className="w-4 h-4" />
                 <span>{t('settings.save_settings')}</span>
               </button>
-            </div>
+            </div>}
           </form>
         </div>
       )}
@@ -412,13 +420,13 @@ export default function Settings() {
             <p className="text-xs text-slate-500">
               {t('settings.tracks_description')}
             </p>
-            <button
+            {canManageTracks && <button
               onClick={() => handleOpenTrackModal()}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{t('settings.add_track', 'Add Track')}</span>
-            </button>
+            </button>}
           </div>
 
           <div className="space-y-3">
@@ -433,6 +441,7 @@ export default function Settings() {
                 <div className="flex items-center gap-2 self-end sm:self-auto">
                   <button
                     onClick={() => handleToggleTrack(tr.id, tr.is_active)}
+                    disabled={!canManageTracks}
                     className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all ${
                       tr.is_active 
                         ? 'bg-emerald-600 text-white shadow-xs' 
@@ -442,6 +451,7 @@ export default function Settings() {
                     {tr.is_active ? t('settings.track_active') : t('settings.track_inactive')}
                   </button>
                   
+                  {canManageTracks && <>
                   <button
                     onClick={() => handleOpenTrackModal(tr)}
                     className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
@@ -457,6 +467,7 @@ export default function Settings() {
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
+                  </>}
                 </div>
               </div>
             ))}
@@ -598,7 +609,7 @@ export default function Settings() {
       )}
 
       {/* TAB 4: WORKSTATIONS (DEVICES) */}
-      {activeTab === 'devices' && (
+      {activeTab === 'devices' && canManageDevices && (
         <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-4">
           <p className="text-xs text-slate-500">
             {t('settings.devices_description')}
@@ -657,11 +668,11 @@ export default function Settings() {
       {activeTab === 'users' && canManageUsers && <UsersManager />}
 
       {/* TAB 5: BACKUP & RESTORE */}
-      {activeTab === 'backup' && (
+      {activeTab === 'backup' && (canBackup || canRestore) && (
         <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-6 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Create immediate backup */}
-            <div className="p-5 rounded-2xl bg-emerald-50/70 border border-emerald-100 space-y-3">
+            {canBackup && <div className="p-5 rounded-2xl bg-emerald-50/70 border border-emerald-100 space-y-3">
               <h4 className="font-extrabold text-sm text-emerald-900 flex items-center gap-1.5">
                 <Database className="w-4 h-4 text-emerald-600" />
                 <span>{t('settings.create_backup')}</span>
@@ -677,10 +688,10 @@ export default function Settings() {
                 <Download className="w-4 h-4" />
                 <span>{backupLoading ? t('settings.backing_up') : t('settings.start_backup_btn')}</span>
               </button>
-            </div>
+            </div>}
 
             {/* Restore from file */}
-            <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            {canRestore && <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
               <h4 className="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
                 <Upload className="w-4 h-4 text-slate-600" />
                 <span>{t('settings.restore_backup')}</span>
@@ -698,7 +709,7 @@ export default function Settings() {
                   className="hidden"
                 />
               </label>
-            </div>
+            </div>}
           </div>
 
           {/* Backup History */}

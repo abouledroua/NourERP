@@ -9,19 +9,19 @@ import {
   assignStudentToClass,
   removeStudentFromClass
 } from '../controllers/studentController.js';
-import { authenticateToken, authorizeRoles } from '../middlewares/auth.js';
+import { authenticateToken, requirePermission } from '../middlewares/auth.js';
 
 const router = Router();
 
 router.get('/', authenticateToken, listStudents);
-router.get('/export/excel', authenticateToken, exportStudentsExcel);
+router.get('/export/excel', authenticateToken, requirePermission('students.export'), exportStudentsExcel);
 router.get('/:id', authenticateToken, getStudentDossier);
-router.post('/', authenticateToken, authorizeRoles('SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'CASHIER'), createStudent);
-router.put('/:id', authenticateToken, authorizeRoles('SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'CASHIER'), updateStudent);
-router.delete('/:id', authenticateToken, authorizeRoles('SUPER_ADMIN', 'ADMIN'), deleteStudent);
+router.post('/', authenticateToken, requirePermission('students.create'), createStudent);
+router.put('/:id', authenticateToken, requirePermission('students.edit'), updateStudent);
+router.delete('/:id', authenticateToken, requirePermission('students.delete'), deleteStudent);
 
 // Multi-class enrollment management
-router.post('/:id/classes', authenticateToken, authorizeRoles('SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'CASHIER'), assignStudentToClass);
-router.delete('/:id/classes/:classId', authenticateToken, authorizeRoles('SUPER_ADMIN', 'ADMIN', 'DIRECTOR'), removeStudentFromClass);
+router.post('/:id/classes', authenticateToken, requirePermission('students.assign_class'), assignStudentToClass);
+router.delete('/:id/classes/:classId', authenticateToken, requirePermission('students.remove_class'), removeStudentFromClass);
 
 export default router;

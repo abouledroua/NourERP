@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { formatCurrency, formatDate } from '../utils/formatters';
 import StatCard from '../components/StatCard';
@@ -29,6 +30,8 @@ import CustomSelect from '../components/CustomSelect';
 
 export default function Finance() {
   const { t, isRTL } = useLanguage();
+
+  const { can } = useAuth();
   const { settings } = useSettings();
   const toast = useToast();
   const confirm = useConfirm();
@@ -386,6 +389,7 @@ export default function Finance() {
             <span>{t('finance.print_selected_btn')} ({selectedTxIds.length})</span>
           </button>
 
+          {can('finance.cash_transactions') && (
           <button
             onClick={() => setIsCashTypeChoiceOpen(true)}
             className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-800 rounded-2xl text-xs font-bold border border-slate-200 shadow-xs transition-colors"
@@ -393,7 +397,9 @@ export default function Finance() {
             <Coins className="w-4 h-4 text-amber-500" />
             <span>{t('finance.petty_cash_btn')}</span>
           </button>
+          )}
 
+          {can('finance.collect_payment') && (
           <button
             onClick={() => {
               setTuitionForm({
@@ -413,6 +419,7 @@ export default function Finance() {
             <Plus className="w-4 h-4" />
             <span>{t('finance.new_tuition_btn')}</span>
           </button>
+          )}
         </div>
       </div>
 
@@ -676,6 +683,7 @@ export default function Finance() {
                           <div className="flex items-center justify-center gap-1">
                             {/* Settle Debt Button for POS Credit Sales */}
                             {tx.transaction_category === 'STORE_POS' && Number(tx.debt_amount) > 0 && (
+                              can('pos.settle_debt') && (
                               <button
                                 onClick={() => {
                                   setTargetDebtSale(tx);
@@ -691,6 +699,7 @@ export default function Finance() {
                               >
                                 {t('finance.action_settle')}
                               </button>
+                              )
                             )}
 
                             {/* Print Single Receipt */}
@@ -706,6 +715,7 @@ export default function Finance() {
                             </button>
 
                             {/* Void Transaction */}
+                            {can('finance.void') && (
                             <button
                               onClick={() => handleVoidTx(tx)}
                               title={t('finance.action_void')}
@@ -713,6 +723,7 @@ export default function Finance() {
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -816,8 +827,8 @@ export default function Finance() {
           <div className="flex justify-between items-center mb-4">
             <h3 className="font-bold text-lg">{t("finance.manage_accounts")}</h3>
             <div className="flex gap-2">
-              <button onClick={() => { setTransferForm({ from_account_id: '', to_account_id: '', amount: 0, notes: '' }); setIsTransferModalOpen(true); }} className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold">{t("finance.transfer_balance")}</button>
-              <button onClick={() => { setAccountForm({ name: '', currency: 'DZD', balance: 0, is_default: false }); setIsNewAccountModalOpen(true); }} className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold">{t("finance.add_account")}</button>
+              {can('finance.transfer') && (<button onClick={() => { setTransferForm({ from_account_id: '', to_account_id: '', amount: 0, notes: '' }); setIsTransferModalOpen(true); }} className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold">{t("finance.transfer_balance")}</button>)}
+              {can('finance.manage_accounts') && (<button onClick={() => { setAccountForm({ name: '', currency: 'DZD', balance: 0, is_default: false }); setIsNewAccountModalOpen(true); }} className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold">{t("finance.add_account")}</button>)}
             </div>
           </div>
           {loading ? (
@@ -849,7 +860,7 @@ export default function Finance() {
                         <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
                       </span>
                     ) : (
-                      <button onClick={() => handleSetDefaultAccount(acc)} className="shrink-0 px-2 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] rounded-lg font-bold transition-colors">{t("finance.set_as_default")}</button>
+                      can('finance.manage_accounts') && (<button onClick={() => handleSetDefaultAccount(acc)} className="shrink-0 px-2 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] rounded-lg font-bold transition-colors">{t("finance.set_as_default")}</button>)
                     )}
                   </div>
                   <p className="text-2xl font-mono text-emerald-700">{formatCurrency(acc.balance, acc.currency)}</p>

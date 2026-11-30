@@ -23,7 +23,7 @@ import { useAuth } from '../context/AuthContext';
 
 export default function Sidebar({ isOpen, onClose, isDesktopVisible = true, width = 288, setWidth }) {
   const { t, isRTL } = useLanguage();
-  const { logout, user } = useAuth();
+  const { logout, user, can } = useAuth();
   
   const isCollapsed = width < 160;
   
@@ -68,38 +68,42 @@ export default function Sidebar({ isOpen, onClose, isDesktopVisible = true, widt
     {
       title: t('nav.section_main'),
       items: [
-        { to: '/', icon: LayoutDashboard, label: t('nav.dashboard') }
+        { to: '/', perm: 'dashboard.view', icon: LayoutDashboard, label: t('nav.dashboard') }
       ]
     },
     {
       title: t('nav.section_academic'),
       items: [
-        { to: '/students', icon: GraduationCap, label: t('nav.students') },
-        { to: '/guardians', icon: UserCheck, label: t('nav.guardians', 'إدارة الأولياء') },
-        { to: '/classes', icon: Users, label: t('nav.classes') },
-        { to: '/rooms', icon: DoorOpen, label: t('nav.rooms', 'Salles') },
-        { to: '/teachers', icon: BookOpen, label: t('nav.teachers') },
-        { to: '/attendance', icon: Clock, label: t('nav.attendance') },
-        { to: '/timetable', icon: CalendarDays, label: t('nav.timetable') },
-        { to: '/grades', icon: Award, label: t('nav.grades') },
-        { to: '/announcements', icon: Megaphone, label: t('nav.announcements', 'التبليغات والإعلانات') }
+        { to: '/students', perm: 'students.view', icon: GraduationCap, label: t('nav.students') },
+        { to: '/guardians', perm: 'guardians.view', icon: UserCheck, label: t('nav.guardians', 'إدارة الأولياء') },
+        { to: '/classes', perm: 'classes.view', icon: Users, label: t('nav.classes') },
+        { to: '/rooms', perm: 'rooms.view', icon: DoorOpen, label: t('nav.rooms', 'Salles') },
+        { to: '/teachers', perm: 'teachers.view', icon: BookOpen, label: t('nav.teachers') },
+        { to: '/attendance', perm: 'attendance.view', icon: Clock, label: t('nav.attendance') },
+        { to: '/timetable', perm: 'timetable.view', icon: CalendarDays, label: t('nav.timetable') },
+        { to: '/grades', perm: 'grades.view', icon: Award, label: t('nav.grades') },
+        { to: '/announcements', perm: 'announcements.view', icon: Megaphone, label: t('nav.announcements', 'التبليغات والإعلانات') }
       ]
     },
     {
       title: t('nav.section_finance'),
       items: [
-        { to: '/finance', icon: Wallet, label: t('nav.finance') },
-        { to: '/inventory', icon: ShoppingBag, label: t('nav.inventory') }
+        { to: '/finance', perm: 'finance.view', icon: Wallet, label: t('nav.finance') },
+        { to: '/inventory', perm: 'pos.view', icon: ShoppingBag, label: t('nav.inventory') }
       ]
     },
     {
       title: t('nav.section_system'),
       items: [
-        { to: '/audit-logs', icon: ShieldCheck, label: t('nav.audit_logs') },
-        { to: '/settings', icon: Settings, label: t('nav.settings') }
+        { to: '/audit-logs', perm: 'audit.view', icon: ShieldCheck, label: t('nav.audit_logs') },
+        { to: '/settings', perm: 'settings.view', icon: Settings, label: t('nav.settings') }
       ]
     }
   ];
+
+  const visibleSections = navSections
+    .map(section => ({ ...section, items: section.items.filter(item => !item.perm || can(item.perm)) }))
+    .filter(section => section.items.length > 0);
 
   const sidebarContent = (
     <div className={`h-full flex flex-col bg-navy-900 text-slate-100 select-none w-full transition-all duration-200 ${isCollapsed ? 'items-center px-2' : ''}`}>
@@ -131,7 +135,7 @@ export default function Sidebar({ isOpen, onClose, isDesktopVisible = true, widt
 
       {/* Navigation Items */}
       <div className={`flex-1 overflow-y-auto py-4 space-y-3 w-full ${isCollapsed ? 'px-1 overflow-x-hidden' : 'px-4'}`}>
-        {navSections.map((section, idx) => (
+        {visibleSections.map((section, idx) => (
           <div key={idx} className="space-y-1">
             {section.title && !isCollapsed && (
               <div className="px-3 pt-1 pb-1 text-[11px] font-bold text-slate-400/80 tracking-wider uppercase flex items-center justify-between">
@@ -164,7 +168,7 @@ export default function Sidebar({ isOpen, onClose, isDesktopVisible = true, widt
                 );
               })}
             </div>
-            {idx < navSections.length - 1 && !isCollapsed && (
+            {idx < visibleSections.length - 1 && !isCollapsed && (
               <div className="pt-2">
                 <div className="border-t border-navy-800/80 mx-2" />
               </div>

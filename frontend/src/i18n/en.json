@@ -1303,6 +1303,121 @@
     "role_director": "Director",
     "role_supervisor": "Supervisor",
     "role_cashier": "Cashier",
-    "role_teacher": "Teacher"
+    "role_teacher": "Teacher",
+    "col_permissions": "Permissions",
+    "all_permissions": "All permissions",
+    "custom": "Custom",
+    "permissions_title": "Access & permissions",
+    "permissions_hint": "Tick what this user may see and do. Choosing a role fills in its default set; adjust freely afterwards.",
+    "select_all": "Select all",
+    "clear_all": "Clear all",
+    "reset_role_defaults": "Role defaults",
+    "super_admin_note": "A Super Admin always has every permission and is the only role that can manage users."
+  },
+  "perm": {
+    "dashboard": {
+      "_title": "Dashboard",
+      "view": "View dashboard"
+    },
+    "students": {
+      "_title": "Students",
+      "view": "View students",
+      "create": "Add student",
+      "edit": "Edit student",
+      "delete": "Delete student",
+      "assign_class": "Enroll in a class",
+      "remove_class": "Remove from a class",
+      "export": "Export to Excel"
+    },
+    "guardians": {
+      "_title": "Guardians",
+      "view": "View guardians",
+      "create": "Add guardian",
+      "edit": "Edit guardian",
+      "delete": "Delete guardian",
+      "reset_password": "Reset portal password"
+    },
+    "classes": {
+      "_title": "Classes",
+      "view": "View classes",
+      "create": "Add class",
+      "edit": "Edit class",
+      "delete": "Delete class",
+      "rollover": "Promote students (rollover)"
+    },
+    "rooms": {
+      "_title": "Rooms",
+      "view": "View rooms",
+      "create": "Add room",
+      "edit": "Edit room",
+      "delete": "Delete room"
+    },
+    "teachers": {
+      "_title": "Teachers",
+      "view": "View teachers",
+      "create": "Add teacher",
+      "edit": "Edit teacher",
+      "delete": "Delete teacher",
+      "pay": "Pay salaries",
+      "substitutions": "Manage substitutions"
+    },
+    "attendance": {
+      "_title": "Attendance",
+      "view": "View attendance",
+      "save": "Take attendance",
+      "notify_parent": "Mark parent notified"
+    },
+    "timetable": {
+      "_title": "Timetable",
+      "view": "View timetable",
+      "edit": "Add / remove sessions"
+    },
+    "grades": {
+      "_title": "Grades",
+      "view": "View grades",
+      "save": "Enter grades",
+      "compute_cards": "Compute report cards"
+    },
+    "announcements": {
+      "_title": "Announcements",
+      "view": "View announcements",
+      "create": "Publish announcement",
+      "edit": "Edit announcement",
+      "delete": "Delete announcement"
+    },
+    "finance": {
+      "_title": "Finance",
+      "view": "View finance & ledger",
+      "collect_payment": "Collect tuition payments",
+      "cash_transactions": "Record income / expenses",
+      "void": "Void transactions",
+      "manage_accounts": "Manage cash accounts",
+      "transfer": "Transfer between accounts"
+    },
+    "pos": {
+      "_title": "Store / POS",
+      "view": "View store & sales",
+      "sell": "Make sales",
+      "manage_products": "Manage products",
+      "settle_debt": "Settle store debts"
+    },
+    "audit": {
+      "_title": "Audit log",
+      "view": "View audit log"
+    },
+    "settings": {
+      "_title": "Settings",
+      "view": "Open settings",
+      "edit_general": "Edit school information",
+      "manage_tracks": "Manage academic tracks",
+      "manage_years": "Manage academic years",
+      "manage_devices": "Approve / block workstations",
+      "backup": "Create backups",
+      "restore": "Restore database"
+    }
+  },
+  "no_access": {
+    "title": "Access denied",
+    "message": "You don't have permission to open this page. Contact the administrator."
   }
 }

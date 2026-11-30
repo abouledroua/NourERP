@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, X, UserCheck, UserX, KeyRound } from 'lucide-react';
+import { Plus, Edit2, X, UserCheck, UserX, KeyRound, ShieldCheck, RotateCcw } from 'lucide-react';
 import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
@@ -17,34 +17,33 @@ const EMPTY_FORM = {
   role: 'ADMIN',
   status: 'ACTIVE',
   password: '',
-  password_confirm: ''
+  password_confirm: '',
+  permissions: []
 };
 
 const inputCls = 'w-full border border-slate-200 rounded-xl p-2.5 text-sm bg-slate-50 focus:ring-2 focus:ring-emerald-500 focus:outline-none';
 
-export default function UsersManager({ onCountChange }) {
+export default function UsersManager() {
   const { t } = useLanguage();
   const { user: currentUser } = useAuth();
   const toast = useToast();
   const confirm = useConfirm();
 
   const [users, setUsers] = useState([]);
+  const [catalog, setCatalog] = useState({ modules: [], roleDefaults: {} });
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
 
-  const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN';
-  const assignableRoles = isSuperAdmin ? ROLES : ROLES.filter(r => r !== 'SUPER_ADMIN');
+  const totalPerms = catalog.modules.reduce((n, m) => n + m.actions.length, 0);
 
   const fetchUsers = async () => {
     try {
       setLoading(true);
-      const res = await api.get('/auth/users');
-      if (res.success) {
-        setUsers(res.data || []);
-        onCountChange?.((res.data || []).length);
-      }
+      const [uRes, cRes] = await Promise.all([api.get('/auth/users'), api.get('/auth/permissions-catalog')]);
+      if (uRes.success) setUsers(uRes.data || []);
+      if (cRes.success) setCatalog(cRes.data);
     } catch (err) {
       toast.error(err.message || t('toast.error'));
     } finally {
@@ -57,13 +56,52 @@ export default function UsersManager({ onCountChange }) {
   }, []);
 
   const roleLabel = (role) => t(`users.role_${role.toLowerCase()}`, role);
-
-  const canEdit = (u) => isSuperAdmin || u.role !== 'SUPER_ADMIN';
+  const moduleLabel = (m) => t(`perm.${m}._title`, m);
+  const actionLabel = (m, a) => t(`perm.${m}.${a}`, a);
+  const defaultsFor = (role) => catalog.roleDefaults[role] || [];
 
   const openModal = (u = null) => {
-    setForm(u ? { ...EMPTY_FORM, ...u, email: u.email || '', phone: u.phone || '', password: '', password_confirm: '' } : EMPTY_FORM);
+    if (u) {
+      setForm({ ...EMPTY_FORM, ...u, email: u.email || '', phone: u.phone || '', password: '', password_confirm: '', permissions: u.permissions || defaultsFor(u.role) });
+    } else {
+      setForm({ ...EMPTY_FORM, permissions: defaultsFor(EMPTY_FORM.role) });
+    }
     setShowModal(true);
   };
+
+  // Changing the role pre-fills the checkboxes with that role's defaults.
+  const handleRoleChange = (role) => setForm(f => ({ ...f, role, permissions: defaultsFor(role) }));
+
+  const hasPerm = (key) => form.permissions.includes(key);
+
+  const toggleModule = (m) => {
+    const keys = m.actions.map(a => `${m.module}.${a}`);
+    const allOn = keys.every(k => form.permissions.includes(k));
+    setForm(f => ({
+      ...f,
+      permissions: allOn ? f.permissions.filter(p => !keys.includes(p)) : [...new Set([...f.permissions, ...keys])]
+    }));
+  };
+
+  // Ticking an action without "view" makes little sense: turn view on automatically.
+  const togglePermWithView = (m, a) => {
+    const key = `${m.module}.${a}`;
+    const viewKey = `${m.module}.view`;
+    setForm(f => {
+      let next = f.permissions.includes(key) ? f.permissions.filter(p => p !== key) : [...f.permissions, key];
+      if (a === 'view' && !next.includes(viewKey)) {
+        next = next.filter(p => !p.startsWith(`${m.module}.`)); // removing view removes the module's actions
+      } else if (a !== 'view' && next.includes(key) && m.actions.includes('view') && !next.includes(viewKey)) {
+        next = [...next, viewKey];
+      }
+      return { ...f, permissions: next };
+    });
+  };
+
+  const setAll = (on) => setForm(f => ({
+    ...f,
+    permissions: on ? catalog.modules.flatMap(m => m.actions.map(a => `${m.module}.${a}`)) : []
+  }));
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -85,10 +123,12 @@ export default function UsersManager({ onCountChange }) {
       full_name: form.full_name.trim(),
       email: form.email.trim(),
       phone: form.phone.trim(),
-      role: form.role
+      role: form.role,
+      permissions: form.role === 'SUPER_ADMIN' ? null : form.permissions
     };
     if (form.password) payload.password = form.password;
     if (form.id) payload.status = form.status;
+    if (isSelf) delete payload.role;
 
     try {
       setSaving(true);
@@ -130,7 +170,8 @@ export default function UsersManager({ onCountChange }) {
     }
   };
 
-  const isSelf = form.id && form.id === currentUser?.id;
+  const isSelf = !!form.id && form.id === currentUser?.id;
+  const isSuperRole = form.role === 'SUPER_ADMIN';
 
   return (
     <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-4">
@@ -152,6 +193,7 @@ export default function UsersManager({ onCountChange }) {
               <th className="p-2.5">{t('users.col_full_name')}</th>
               <th className="p-2.5">{t('users.col_username')}</th>
               <th className="p-2.5">{t('users.col_role')}</th>
+              <th className="p-2.5">{t('users.col_permissions')}</th>
               <th className="p-2.5">{t('users.col_contact')}</th>
               <th className="p-2.5">{t('users.col_last_login')}</th>
               <th className="p-2.5">{t('users.col_status')}</th>
@@ -160,10 +202,10 @@ export default function UsersManager({ onCountChange }) {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {loading && (
-              <tr><td colSpan="7" className="p-4 text-center text-slate-400">…</td></tr>
+              <tr><td colSpan="8" className="p-4 text-center text-slate-400">…</td></tr>
             )}
             {!loading && users.length === 0 && (
-              <tr><td colSpan="7" className="p-4 text-center text-slate-400 italic">{t('users.no_users')}</td></tr>
+              <tr><td colSpan="8" className="p-4 text-center text-slate-400 italic">{t('users.no_users')}</td></tr>
             )}
             {users.map(u => (
               <tr key={u.id} className="hover:bg-slate-50">
@@ -178,6 +220,18 @@ export default function UsersManager({ onCountChange }) {
                   <span className="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[10px] font-bold">{roleLabel(u.role)}</span>
                 </td>
                 <td className="p-2.5 text-slate-500">
+                  {u.role === 'SUPER_ADMIN' ? (
+                    <span className="text-[10px] font-bold text-emerald-700">{t('users.all_permissions')}</span>
+                  ) : (
+                    <span className="font-mono text-[11px]">
+                      {(u.permissions || []).length}/{totalPerms}
+                      {u.custom_permissions && (
+                        <span className="ms-1.5 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-sans font-bold">{t('users.custom')}</span>
+                      )}
+                    </span>
+                  )}
+                </td>
+                <td className="p-2.5 text-slate-500">
                   <div className="font-mono">{u.phone || '-'}</div>
                   <div className="text-[10px]">{u.email || ''}</div>
                 </td>
@@ -190,30 +244,28 @@ export default function UsersManager({ onCountChange }) {
                   </span>
                 </td>
                 <td className="p-2.5">
-                  {canEdit(u) && (
-                    <div className="flex items-center justify-center gap-1">
+                  <div className="flex items-center justify-center gap-1">
+                    <button
+                      onClick={() => openModal(u)}
+                      className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                      title={t('users.edit_user')}
+                    >
+                      <Edit2 className="w-4 h-4" />
+                    </button>
+                    {u.id !== currentUser?.id && (
                       <button
-                        onClick={() => openModal(u)}
-                        className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
-                        title={t('users.edit_user')}
+                        onClick={() => handleToggleStatus(u)}
+                        className={`p-1.5 rounded-lg transition-colors ${
+                          u.status === 'ACTIVE'
+                            ? 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'
+                            : 'text-slate-400 hover:text-emerald-600 hover:bg-emerald-50'
+                        }`}
+                        title={u.status === 'ACTIVE' ? t('users.deactivate_btn') : t('users.activate_btn')}
                       >
-                        <Edit2 className="w-4 h-4" />
+                        {u.status === 'ACTIVE' ? <UserX className="w-4 h-4" /> : <UserCheck className="w-4 h-4" />}
                       </button>
-                      {u.id !== currentUser?.id && (
-                        <button
-                          onClick={() => handleToggleStatus(u)}
-                          className={`p-1.5 rounded-lg transition-colors ${
-                            u.status === 'ACTIVE'
-                              ? 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'
-                              : 'text-slate-400 hover:text-emerald-600 hover:bg-emerald-50'
-                          }`}
-                          title={u.status === 'ACTIVE' ? t('users.deactivate_btn') : t('users.activate_btn')}
-                        >
-                          {u.status === 'ACTIVE' ? <UserX className="w-4 h-4" /> : <UserCheck className="w-4 h-4" />}
-                        </button>
-                      )}
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -223,7 +275,7 @@ export default function UsersManager({ onCountChange }) {
 
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-slate-100 flex flex-col max-h-[90vh]">
+          <div className="bg-white rounded-3xl w-full max-w-4xl shadow-2xl border border-slate-100 flex flex-col max-h-[92vh]">
             <div className="flex items-center justify-between p-6 border-b border-slate-100">
               <h3 className="font-bold text-lg text-slate-900">
                 {form.id ? t('users.edit_user') : t('users.add_user')}
@@ -235,12 +287,12 @@ export default function UsersManager({ onCountChange }) {
 
             <div className="p-6 overflow-y-auto">
               <form id="user-form" onSubmit={handleSave} className="space-y-4" autoComplete="off">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">{t('users.col_full_name')} *</label>
-                  <input type="text" required value={form.full_name}
-                    onChange={e => setForm({ ...form, full_name: e.target.value })} className={inputCls} />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">{t('users.col_full_name')} *</label>
+                    <input type="text" required value={form.full_name}
+                      onChange={e => setForm({ ...form, full_name: e.target.value })} className={inputCls} />
+                  </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">{t('users.col_username')} *</label>
                     <input type="text" required value={form.username} autoComplete="off"
@@ -249,12 +301,10 @@ export default function UsersManager({ onCountChange }) {
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">{t('users.col_role')} *</label>
                     <select value={form.role} disabled={isSelf}
-                      onChange={e => setForm({ ...form, role: e.target.value })} className={`${inputCls} disabled:opacity-60`}>
-                      {assignableRoles.map(r => <option key={r} value={r}>{roleLabel(r)}</option>)}
+                      onChange={e => handleRoleChange(e.target.value)} className={`${inputCls} disabled:opacity-60`}>
+                      {ROLES.map(r => <option key={r} value={r}>{roleLabel(r)}</option>)}
                     </select>
                   </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">{t('users.phone')}</label>
                     <input type="text" value={form.phone}
@@ -265,9 +315,19 @@ export default function UsersManager({ onCountChange }) {
                     <input type="email" value={form.email}
                       onChange={e => setForm({ ...form, email: e.target.value })} className={inputCls} />
                   </div>
+                  {form.id && !isSelf ? (
+                    <div className="flex items-end pb-2.5">
+                      <label className="flex items-center gap-2 text-sm font-bold text-slate-700">
+                        <input type="checkbox" checked={form.status === 'ACTIVE'}
+                          onChange={e => setForm({ ...form, status: e.target.checked ? 'ACTIVE' : 'INACTIVE' })}
+                          className="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500" />
+                        {t('users.status_active')}
+                      </label>
+                    </div>
+                  ) : <div />}
                 </div>
 
-                <div className="pt-2 border-t border-slate-100">
+                <div className="pt-3 border-t border-slate-100">
                   <p className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-2">
                     <KeyRound className="w-3.5 h-3.5" />
                     {form.id ? t('users.change_password_hint') : t('users.password')}
@@ -282,14 +342,74 @@ export default function UsersManager({ onCountChange }) {
                   </div>
                 </div>
 
-                {form.id && !isSelf && (
-                  <div className="flex items-center gap-2 pt-2">
-                    <input type="checkbox" id="user_active" checked={form.status === 'ACTIVE'}
-                      onChange={e => setForm({ ...form, status: e.target.checked ? 'ACTIVE' : 'INACTIVE' })}
-                      className="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500" />
-                    <label htmlFor="user_active" className="text-sm font-bold text-slate-700">{t('users.status_active')}</label>
+                {/* Permissions */}
+                <div className="pt-3 border-t border-slate-100 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                      {t('users.permissions_title')}
+                      {!isSuperRole && (
+                        <span className="font-mono text-slate-400">({form.permissions.length}/{totalPerms})</span>
+                      )}
+                    </p>
+                    {!isSuperRole && (
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold">
+                        <button type="button" onClick={() => setAll(true)}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                          {t('users.select_all')}
+                        </button>
+                        <button type="button" onClick={() => setAll(false)}
+                          className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">
+                          {t('users.clear_all')}
+                        </button>
+                        <button type="button" onClick={() => handleRoleChange(form.role)}
+                          className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center gap-1">
+                          <RotateCcw className="w-3 h-3" />
+                          {t('users.reset_role_defaults')}
+                        </button>
+                      </div>
+                    )}
                   </div>
-                )}
+
+                  {isSuperRole ? (
+                    <p className="p-3 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold">
+                      {t('users.super_admin_note')}
+                    </p>
+                  ) : (
+                    <>
+                      <p className="text-[11px] text-slate-400">{t('users.permissions_hint')}</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {catalog.modules.map(m => {
+                          const keys = m.actions.map(a => `${m.module}.${a}`);
+                          const onCount = keys.filter(hasPerm).length;
+                          const allOn = onCount === keys.length;
+                          return (
+                            <div key={m.module} className={`rounded-2xl border p-3 ${onCount ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-slate-50'}`}>
+                              <label className="flex items-center gap-2 pb-2 mb-2 border-b border-slate-200/70 cursor-pointer">
+                                <input type="checkbox" checked={allOn}
+                                  ref={el => { if (el) el.indeterminate = onCount > 0 && !allOn; }}
+                                  onChange={() => toggleModule(m)}
+                                  className="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500" />
+                                <span className="text-xs font-black text-slate-800 flex-1">{moduleLabel(m.module)}</span>
+                                <span className="text-[10px] font-mono text-slate-400">{onCount}/{keys.length}</span>
+                              </label>
+                              <div className="space-y-1.5">
+                                {m.actions.map(a => (
+                                  <label key={a} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                                    <input type="checkbox" checked={hasPerm(`${m.module}.${a}`)}
+                                      onChange={() => togglePermWithView(m, a)}
+                                      className="w-3.5 h-3.5 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500" />
+                                    <span className={a === 'view' ? 'font-bold' : ''}>{actionLabel(m.module, a)}</span>
+                                  </label>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
+                </div>
               </form>
             </div>
 

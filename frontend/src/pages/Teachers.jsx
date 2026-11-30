@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { BookOpen, Plus, Calendar, Phone, Mail, Award, Clock, Search, Trash2, Edit2, Wallet } from 'lucide-react';
 import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { formatCurrency, formatDate } from '../utils/formatters';
 import Modal from '../components/Modal';
@@ -13,6 +14,7 @@ import CustomSelect from '../components/CustomSelect';
 
 export default function Teachers({ isEmbedded, onSelectTeacher }) {
   const { t, isRTL } = useLanguage();
+  const { can } = useAuth();
   const { settings } = useSettings();
   const toast = useToast();
   const confirm = useConfirm();
@@ -290,6 +292,7 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
         </div>
 
         <div className="flex items-center gap-2.5">
+          {can('teachers.substitutions') && (
           <button
             onClick={() => setIsSubModalOpen(true)}
             className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-2xl text-xs font-bold border border-slate-200 shadow-xs transition-colors"
@@ -297,6 +300,8 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
             <Clock className="w-4 h-4 text-emerald-600" />
             <span>{t('teachers.substitutions_btn')} ({substitutions.length})</span>
           </button>
+          )}
+          {can('teachers.create') && (
           <button
             onClick={() => setIsAddModalOpen(true)}
             className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-bold shadow-md shadow-emerald-600/30 transition-all"
@@ -304,6 +309,7 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
             <Plus className="w-4 h-4" />
             <span>{t('teachers.add_btn')}</span>
           </button>
+          )}
         </div>
       </div>
 
@@ -442,6 +448,7 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
                     </span>
                   </td>
                   <td className="py-3 px-4 text-center">
+                    {can('teachers.pay') && (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
@@ -460,6 +467,8 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
                     >
                       <Wallet className="w-4 h-4" />
                     </button>
+                    )}
+                    {can('teachers.edit') && (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
@@ -484,6 +493,8 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
                     >
                       <Edit2 className="w-4 h-4" />
                     </button>
+                    )}
+                    {can('teachers.delete') && (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
@@ -494,6 +505,7 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
+                    )}
                   </td>
                 </tr>
                 ))

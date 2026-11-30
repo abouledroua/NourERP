@@ -2,12 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { Clock, CheckCircle2, XCircle, AlertCircle, Save, Bell, Calendar } from 'lucide-react';
 import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/UIFeedbackContext';
 import DateInput from '../components/DateInput';
 import CustomSelect from '../components/CustomSelect';
 
 export default function Attendance() {
   const { t } = useLanguage();
+
+  const { can } = useAuth();
   const toast = useToast();
 
   const [classes, setClasses] = useState([]);
@@ -114,6 +117,7 @@ export default function Attendance() {
           </p>
         </div>
 
+        {can('attendance.save') && (
         <button
           onClick={handleSaveAttendance}
           className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-bold shadow-md shadow-emerald-600/30 transition-all"
@@ -121,6 +125,7 @@ export default function Attendance() {
           <Save className="w-4 h-4" />
           <span>{t('attendance.save_roster')}</span>
         </button>
+        )}
       </div>
 
       {/* Selectors */}
@@ -226,6 +231,7 @@ export default function Attendance() {
                       )}
                     </td>
                     <td className="py-3 px-4 text-center">
+                      {can('attendance.notify_parent') && (
                       <button
                         onClick={() => handleToggleParentNotified(s.student_id)}
                         className={`px-3 py-1 rounded-xl text-[11px] font-bold border transition-colors inline-flex items-center gap-1 ${
@@ -237,6 +243,7 @@ export default function Attendance() {
                         <Bell className="w-3 h-3" />
                         <span>{s.parent_notified ? t('attendance.notified') : t('attendance.notify_parent')}</span>
                       </button>
+                      )}
                     </td>
                   </tr>
                 ))

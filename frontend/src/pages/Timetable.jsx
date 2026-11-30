@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { CalendarDays, Plus, Clock, Trash2, AlertCircle } from 'lucide-react';
 import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { useToast, useConfirm } from '../context/UIFeedbackContext';
 import Modal from '../components/Modal';
 import { formatTime } from '../utils/formatters';
@@ -19,6 +20,8 @@ const DAY_KEYS = [
 
 export default function Timetable() {
   const { t } = useLanguage();
+
+  const { can } = useAuth();
   const toast = useToast();
   const confirm = useConfirm();
 
@@ -168,6 +171,7 @@ export default function Timetable() {
             </button>
           </div>
 
+          {can('timetable.edit') && (
           <button
             onClick={() => {
               setSlotForm(prev => ({
@@ -183,6 +187,7 @@ export default function Timetable() {
             <Plus className="w-4 h-4" />
             <span>{t('timetable.add_slot')}</span>
           </button>
+          )}
         </div>
       </div>
 
@@ -231,6 +236,7 @@ export default function Timetable() {
                           <span className="font-mono text-[10px] bg-slate-100 px-1.5 py-0.5 rounded-md text-slate-600 font-bold">
                             {formatTime(slot.start_time)} - {formatTime(slot.end_time)}
                           </span>
+                          {can('timetable.edit') && (
                           <button
                             onClick={() => handleDeleteSlot(slot.id)}
                             className="text-slate-300 hover:text-rose-500 transition-colors p-1"
@@ -238,6 +244,7 @@ export default function Timetable() {
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
+                          )}
                         </div>
                       </div>
 

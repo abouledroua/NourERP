@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Award, Save, Calculator, Printer, CheckCircle2, ChevronRight, Eye } from 'lucide-react';
 import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { useToast } from '../context/UIFeedbackContext';
 import Modal from '../components/Modal';
@@ -9,6 +10,8 @@ import CustomSelect from '../components/CustomSelect';
 
 export default function Grades() {
   const { t } = useLanguage();
+
+  const { can } = useAuth();
   const { settings, activeYear } = useSettings();
   const toast = useToast();
 
@@ -167,6 +170,7 @@ export default function Grades() {
         </div>
 
         <div className="flex items-center gap-2.5">
+          {can('grades.compute_cards') && (
           <button
             onClick={handleComputeCards}
             className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-2xl text-xs font-bold border border-slate-200 shadow-xs transition-colors"
@@ -174,6 +178,8 @@ export default function Grades() {
             <Calculator className="w-4 h-4 text-emerald-600" />
             <span>{t('grades.compute_cards')}</span>
           </button>
+          )}
+          {can('grades.save') && (
           <button
             onClick={handleSaveGrades}
             className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-bold shadow-md shadow-emerald-600/30 transition-all"
@@ -181,6 +187,7 @@ export default function Grades() {
             <Save className="w-4 h-4" />
             <span>{t('grades.save_grades')}</span>
           </button>
+          )}
         </div>
       </div>
 
@@ -348,7 +355,7 @@ export default function Grades() {
               </div>
 
               {/* Subjects Table */}
-              <table className="w-full text-xs text-right rtl:text-right ltr:text-left border-collapse border border-slate-200">
+              <table className="no-card w-full text-xs text-right rtl:text-right ltr:text-left border-collapse border border-slate-200">
                 <thead>
                   <tr className="bg-slate-100 text-slate-700 font-bold">
                     <th className="p-2 border border-slate-200">{t('grades.card_col_subject')}</th>

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { formatCurrency } from '../utils/formatters';
 import Modal from '../components/Modal';
@@ -23,6 +24,8 @@ import CustomSelect from '../components/CustomSelect';
 
 export default function InventoryPOS() {
   const { t } = useLanguage();
+
+  const { can } = useAuth();
   const { settings, tracks } = useSettings();
   const toast = useToast();
   const confirm = useConfirm();
@@ -211,6 +214,7 @@ export default function InventoryPOS() {
           </p>
         </div>
 
+        {can('pos.manage_products') && (
         <button
           onClick={() => setIsAddProductModalOpen(true)}
           className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-bold shadow-md shadow-emerald-600/30 transition-all"
@@ -218,6 +222,7 @@ export default function InventoryPOS() {
           <Plus className="w-4 h-4" />
           <span>{t('inventory.add_product_btn')}</span>
         </button>
+        )}
       </div>
 
       {/* Main Two-Column Layout: Catalog (Left/Right) & Active Cart */}
@@ -430,6 +435,7 @@ export default function InventoryPOS() {
               </div>
 
               {/* Checkout Button */}
+              {can('pos.sell') && (
               <button
                 onClick={handleCheckout}
                 className="w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold rounded-2xl shadow-lg shadow-emerald-900/30 transition-all flex items-center justify-center gap-2"
@@ -437,6 +443,7 @@ export default function InventoryPOS() {
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{t('inventory.checkout_btn')}</span>
               </button>
+              )}
             </div>
           )}
         </div>

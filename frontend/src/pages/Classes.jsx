@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Users, Plus, Shuffle, ArrowRight, CheckCircle2, UserCheck, Shield, School, Eye, Trash2, DoorOpen, Edit, Search } from 'lucide-react';
 import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { useToast, useConfirm } from '../context/UIFeedbackContext';
 import Modal from '../components/Modal';
@@ -86,6 +87,7 @@ const getNextStatus = (currentStatus, targetStatus) => {
 
 export default function Classes() {
   const { t, isRTL } = useLanguage();
+  const { can } = useAuth();
   const { tracks, activeYear } = useSettings();
   const toast = useToast();
   const confirm = useConfirm();
@@ -470,6 +472,7 @@ export default function Classes() {
             <DoorOpen className="w-4 h-4 text-emerald-600" />
             <span>{t('classes.manage_rooms_btn')}</span>
           </button>
+          {can('classes.rollover') && (
           <button
             onClick={() => setIsRolloverOpen(true)}
             className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-2xl text-xs font-bold border border-slate-200 shadow-xs transition-colors"
@@ -477,6 +480,8 @@ export default function Classes() {
             <Shuffle className="w-4 h-4 text-emerald-600" />
             <span>{t('classes.rollover_btn')}</span>
           </button>
+          )}
+          {can('classes.create') && (
           <button
             onClick={openAddModal}
             className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-bold shadow-md shadow-emerald-600/30 transition-all"
@@ -484,6 +489,7 @@ export default function Classes() {
             <Plus className="w-4 h-4" />
             <span>{t('classes.add_btn')}</span>
           </button>
+          )}
         </div>
       </div>
 
@@ -710,37 +716,45 @@ export default function Classes() {
 
                   <div className="flex items-center flex-wrap gap-2">
                     {cls.status === 'PENDING' && (
+                      can('classes.edit') && (
                       <button
                         onClick={() => handleStatusChange(cls, 'ACTIVE')}
                         className="px-2 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[10px] font-bold"
                       >
                         {t('classes.start_group')}
                       </button>
+                      )
                     )}
 
                     {cls.status === 'ACTIVE' && (
+                      can('classes.edit') && (
                       <button
                         onClick={() => handleStatusChange(cls, 'STOPPED')}
                         className="px-2 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-[10px] font-bold"
                       >
                         {t('classes.stop_group')}
                       </button>
+                      )
                     )}
 
                     {cls.status === 'STOPPED' && (
                       <>
+                        {can('classes.edit') && (
                         <button
                           onClick={() => handleStatusChange(cls, 'ACTIVE')}
                           className="px-2 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[10px] font-bold"
                         >
                           {t('classes.restart_group')}
                         </button>
+                        )}
+                        {can('classes.edit') && (
                         <button
                           onClick={() => handleStatusChange(cls, 'ARCHIVED')}
                           className="px-2 py-1.5 bg-slate-700 hover:bg-slate-800 text-white rounded-xl text-[10px] font-bold"
                         >
                           {t('classes.archive_group')}
                         </button>
+                        )}
                       </>
                     )}
 
@@ -751,6 +765,7 @@ export default function Classes() {
                     >
                       <Edit className="w-3.5 h-3.5" />
                     </Link>
+                    {can('classes.delete') && (
                     <button
                       onClick={() => handleDeleteClass(cls)}
                       title={t('classes.delete_class')}
@@ -761,6 +776,7 @@ export default function Classes() {
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
+                    )}
                   </div>
                 </div>
               </div>

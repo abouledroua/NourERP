@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/UIFeedbackContext';
 import Modal from '../components/Modal';
 import { 
@@ -10,6 +11,7 @@ import api from '../utils/api';
 
 export default function Guardians() {
   const { t, isRTL, lang } = useLanguage();
+  const { can } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [guardians, setGuardians] = useState([]);
@@ -225,12 +227,14 @@ export default function Guardians() {
               className={`w-full md:w-80 bg-white border border-slate-200 rounded-xl ${isRTL ? 'pr-10 pl-4' : 'pl-10 pr-4'} py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none`}
             />
           </div>
+          {can('guardians.create') && (
           <button
             onClick={() => setAddModalOpen(true)}
             className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors whitespace-nowrap"
           >
             + {t('guardians.add_new', 'إضافة ولي')}
           </button>
+          )}
         </div>
       </div>
 
@@ -319,6 +323,7 @@ export default function Guardians() {
                         >
                           <User className="w-4 h-4" />
                         </button>
+                        {can('guardians.reset_password') && (
                         <button
                           onClick={() => confirmResetPassword(guardian)}
                           title={t('guardians.reset_password_btn', 'إعادة تعيين كلمة المرور')}
@@ -326,6 +331,8 @@ export default function Guardians() {
                         >
                           <KeyRound className="w-4 h-4" />
                         </button>
+                        )}
+                        {can('guardians.edit') && (
                         <button
                           onClick={() => {
                             setEditingGuardian({ ...guardian });
@@ -336,6 +343,8 @@ export default function Guardians() {
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
+                        )}
+                        {can('guardians.delete') && (
                         <button
                           onClick={() => handleDelete(guardian.id, guardian.linked_students_count)}
                           disabled={guardian.linked_students_count > 0}
@@ -344,6 +353,7 @@ export default function Guardians() {
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
+                        )}
                       </div>
                     </td>
                   </tr>

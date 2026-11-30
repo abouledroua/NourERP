@@ -5,13 +5,13 @@ import {
   updateAnnouncement, 
   deleteAnnouncement 
 } from '../controllers/announcementController.js';
-import { authenticateToken, authorizeRoles } from '../middlewares/auth.js';
+import { authenticateToken, requirePermission } from '../middlewares/auth.js';
 
 const router = Router();
 
 router.get('/', authenticateToken, listAnnouncements);
-router.post('/', authenticateToken, authorizeRoles('SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'TEACHER'), createAnnouncement);
-router.put('/:id', authenticateToken, authorizeRoles('SUPER_ADMIN', 'ADMIN', 'DIRECTOR'), updateAnnouncement);
-router.delete('/:id', authenticateToken, authorizeRoles('SUPER_ADMIN', 'ADMIN', 'DIRECTOR'), deleteAnnouncement);
+router.post('/', authenticateToken, requirePermission('announcements.create'), createAnnouncement);
+router.put('/:id', authenticateToken, requirePermission('announcements.edit'), updateAnnouncement);
+router.delete('/:id', authenticateToken, requirePermission('announcements.delete'), deleteAnnouncement);
 
 export default router;

@@ -5,12 +5,14 @@ import {
   listUsers, 
   createUser, 
   updateUser,
+  getPermissionCatalog,
   listDevices, 
   updateDeviceStatus,
   getDeviceIdentity,
   registerDevice
 } from '../controllers/authController.js';
-import { authenticateToken, authorizeRoles } from '../middlewares/auth.js';
+import { streamUserEvents } from '../services/liveEvents.js';
+import { authenticateToken, requirePermission, requireSuperAdmin } from '../middlewares/auth.js';
 
 const router = Router();
 
@@ -18,10 +20,12 @@ router.post('/login', login);
 router.get('/device-identity', getDeviceIdentity);
 router.post('/register-device', registerDevice);
 router.get('/profile', authenticateToken, getProfile);
-router.get('/users', authenticateToken, authorizeRoles('SUPER_ADMIN', 'ADMIN'), listUsers);
-router.post('/users', authenticateToken, authorizeRoles('SUPER_ADMIN', 'ADMIN'), createUser);
-router.put('/users/:id', authenticateToken, authorizeRoles('SUPER_ADMIN', 'ADMIN'), updateUser);
-router.get('/devices', authenticateToken, authorizeRoles('SUPER_ADMIN', 'ADMIN'), listDevices);
-router.put('/devices/:id', authenticateToken, authorizeRoles('SUPER_ADMIN', 'ADMIN'), updateDeviceStatus);
+router.get('/events', streamUserEvents);
+router.get('/users', authenticateToken, requireSuperAdmin, listUsers);
+router.post('/users', authenticateToken, requireSuperAdmin, createUser);
+router.put('/users/:id', authenticateToken, requireSuperAdmin, updateUser);
+router.get('/permissions-catalog', authenticateToken, requireSuperAdmin, getPermissionCatalog);
+router.get('/devices', authenticateToken, requirePermission('settings.manage_devices'), listDevices);
+router.put('/devices/:id', authenticateToken, requirePermission('settings.manage_devices'), updateDeviceStatus);
 
 export default router;

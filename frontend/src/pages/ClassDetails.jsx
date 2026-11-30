@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { useToast, useConfirm } from '../context/UIFeedbackContext';
 import api from '../utils/api'; 
@@ -71,6 +72,8 @@ export default function ClassDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { t, language, isRTL } = useLanguage();
+
+  const { can } = useAuth();
   const { tracks, settings } = useSettings();
   const toast = useToast();
   const confirm = useConfirm();
@@ -428,6 +431,7 @@ export default function ClassDetails() {
               }`}>
                 {t(`classes.status_${classInfo.status?.toLowerCase()}`, classInfo.status)}
               </span>
+              {can('classes.edit') && (
               <button 
                 onClick={handleOpenEdit}
                 className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
@@ -435,6 +439,7 @@ export default function ClassDetails() {
               >
                 <Edit className="w-4 h-4" />
               </button>
+              )}
             </div>
             <p className="text-sm text-slate-500 mt-1 flex items-center gap-2">
               <span className="font-mono bg-slate-100 px-2 rounded text-slate-700">{classInfo.matricule}</span>
@@ -565,6 +570,7 @@ export default function ClassDetails() {
                 <Users className="w-5 h-5 text-emerald-600" />
                 {t('classes.view_roster')} ({roster.length})
               </h3>
+              {can('students.assign_class') && (
               <button
                 onClick={handleOpenAssignModal}
                 className="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg text-sm font-bold hover:bg-emerald-100 transition-colors"
@@ -572,6 +578,7 @@ export default function ClassDetails() {
                 <UserPlus className="w-4 h-4" />
                 {t('classes.assign_student_btn', 'إضافة تلميذ')}
               </button>
+              )}
             </div>
             
             <div className="flex-1 overflow-auto min-h-0 p-0">
@@ -656,6 +663,7 @@ export default function ClassDetails() {
                           >
                             <Wallet className="w-4 h-4" />
                           </button>
+                          {can('students.assign_class') && (
                           <button
                             onClick={() => handleOpenTransferModal(student.id)}
                             className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
@@ -663,6 +671,8 @@ export default function ClassDetails() {
                           >
                             <ArrowRightLeft className="w-4 h-4" />
                           </button>
+                          )}
+                          {can('students.remove_class') && (
                           <button
                             onClick={() => handleUnassignStudent(student.id)}
                             className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
@@ -670,6 +680,7 @@ export default function ClassDetails() {
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
+                          )}
                           <button
                             onClick={() => navigate(`/students/${student.id}?print=true`)}
                             className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"

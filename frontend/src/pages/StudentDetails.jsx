@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { formatCurrency, formatDate } from '../utils/formatters';
 import Modal from '../components/Modal';
@@ -47,6 +48,8 @@ export default function StudentDetails() {
   const navigate = useNavigate();
   const location = useLocation();
   const { t, isRTL } = useLanguage();
+
+  const { can } = useAuth();
   const { settings, tracks } = useSettings();
   const toast = useToast();
   const confirm = useConfirm();
@@ -513,6 +516,7 @@ export default function StudentDetails() {
         </div>
 
         <div className="flex items-center gap-2">
+          {can('students.edit') && (
           <button
             onClick={handleOpenEditModal}
             className="flex items-center gap-2 px-3.5 py-2 bg-blue-50 border border-blue-200/80 hover:bg-blue-100 text-blue-700 rounded-2xl text-xs font-bold shadow-2xs transition-all"
@@ -521,6 +525,7 @@ export default function StudentDetails() {
             <Edit className="w-4 h-4 text-blue-600" />
             <span>{t('students.edit', 'تعديل البيانات')}</span>
           </button>
+          )}
           <button
             onClick={handlePrint}
             className="flex items-center gap-2 px-3.5 py-2 bg-white border border-slate-200/80 hover:bg-slate-50 text-slate-700 rounded-2xl text-xs font-bold shadow-2xs transition-all"
@@ -848,6 +853,7 @@ export default function StudentDetails() {
                   {t('students.section_parent', 'بيانات الأولياء والمراسلة')}
                 </h3>
               </div>
+              {can('students.edit') && (
               <button
                 onClick={handleOpenEditModal}
                 className="text-xs text-emerald-700 hover:text-emerald-800 font-bold flex items-center gap-1"
@@ -855,6 +861,7 @@ export default function StudentDetails() {
                 <Edit className="w-3.5 h-3.5" />
                 <span>{t('students.edit', 'تعديل')}</span>
               </button>
+              )}
             </div>
 
             {/* List of Multiple Guardians */}
@@ -976,6 +983,7 @@ export default function StudentDetails() {
               </div>
             </div>
 
+            {can('students.assign_class') && (
             <button
               onClick={() => setIsAssignModalOpen(true)}
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-2xl transition-all shadow-sm shadow-emerald-600/20"
@@ -983,6 +991,7 @@ export default function StudentDetails() {
               <Plus className="w-4 h-4" />
               <span>{t('students.assign_new_class_btn', 'إلحاق بفوج جديد')}</span>
             </button>
+            )}
           </div>
 
           {/* List of Enrolled Classes */}
@@ -995,6 +1004,7 @@ export default function StudentDetails() {
               <p className="text-xs text-slate-500 mb-6">
                 {t('students.no_classes_empty_desc', 'قم بإلحاق التلميذ بفوج دراسي للبدء في تتبع درجاته، غياباته وجدوله.')}
               </p>
+              {can('students.assign_class') && (
               <button
                 onClick={() => setIsAssignModalOpen(true)}
                 className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-2xl transition-all shadow-md shadow-emerald-600/20"
@@ -1002,6 +1012,7 @@ export default function StudentDetails() {
                 <Plus className="w-4 h-4" />
                 <span>{t('students.assign_class_now', 'إلحاق بفوج الآن')}</span>
               </button>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -1100,6 +1111,7 @@ export default function StudentDetails() {
                         <span>{t('students.print_dossier', 'طباعة الملف')}</span>
                       </button>
                       <div className="flex items-center gap-2">
+                        {can('students.assign_class') && (
                         <button
                           type="button"
                           onClick={() => openTransferModal(ac)}
@@ -1108,6 +1120,8 @@ export default function StudentDetails() {
                           <ArrowRightLeft className="w-3.5 h-3.5" />
                           <span>{t('students.transfer_class_btn', 'تحويل الفوج')}</span>
                         </button>
+                        )}
+                        {can('students.remove_class') && (
                         <button
                           type="button"
                           onClick={() => handleRemoveClass(ac)}
@@ -1116,6 +1130,7 @@ export default function StudentDetails() {
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>{t('students.unassign_class_btn', 'إلغاء الإلحاق بالفوج')}</span>
                         </button>
+                        )}
                       </div>
                     </div>
                   </div>

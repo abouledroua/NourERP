@@ -6,6 +6,7 @@ import { SettingsProvider, useSettings } from './context/SettingsContext';
 import { UIFeedbackProvider } from './context/UIFeedbackContext';
 
 import Layout from './components/Layout';
+import RequirePermission from './components/RequirePermission';
 import RequireAcademicYearModal from './components/RequireAcademicYearModal';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
@@ -68,22 +69,22 @@ export default function App() {
                     <Layout />
                   </ProtectedRoute>
                 }>
-                  <Route index element={<Dashboard />} />
-                  <Route path="students" element={<Students />} />
-                  <Route path="guardians" element={<Guardians />} />
-                  <Route path="students/:id" element={<StudentDetails />} />
-                  <Route path="classes" element={<Classes />} />
-                  <Route path="classes/:id" element={<ClassDetails />} />
-                  <Route path="rooms" element={<Rooms />} />
-                  <Route path="teachers" element={<Teachers />} />
-                  <Route path="timetable" element={<Timetable />} />
-                  <Route path="grades" element={<Grades />} />
-                  <Route path="attendance" element={<Attendance />} />
-                  <Route path="finance" element={<Finance />} />
-                  <Route path="inventory" element={<InventoryPOS />} />
-                  <Route path="announcements" element={<Announcements />} />
-                  <Route path="audit-logs" element={<AuditLogs />} />
-                  <Route path="settings" element={<Settings />} />
+                  <Route index element={<RequirePermission perm="dashboard.view"><Dashboard /></RequirePermission>} />
+                  <Route path="students" element={<RequirePermission perm="students.view"><Students /></RequirePermission>} />
+                  <Route path="guardians" element={<RequirePermission perm="guardians.view"><Guardians /></RequirePermission>} />
+                  <Route path="students/:id" element={<RequirePermission perm="students.view"><StudentDetails /></RequirePermission>} />
+                  <Route path="classes" element={<RequirePermission perm="classes.view"><Classes /></RequirePermission>} />
+                  <Route path="classes/:id" element={<RequirePermission perm="classes.view"><ClassDetails /></RequirePermission>} />
+                  <Route path="rooms" element={<RequirePermission perm="rooms.view"><Rooms /></RequirePermission>} />
+                  <Route path="teachers" element={<RequirePermission perm="teachers.view"><Teachers /></RequirePermission>} />
+                  <Route path="timetable" element={<RequirePermission perm="timetable.view"><Timetable /></RequirePermission>} />
+                  <Route path="grades" element={<RequirePermission perm="grades.view"><Grades /></RequirePermission>} />
+                  <Route path="attendance" element={<RequirePermission perm="attendance.view"><Attendance /></RequirePermission>} />
+                  <Route path="finance" element={<RequirePermission perm="finance.view"><Finance /></RequirePermission>} />
+                  <Route path="inventory" element={<RequirePermission perm="pos.view"><InventoryPOS /></RequirePermission>} />
+                  <Route path="announcements" element={<RequirePermission perm="announcements.view"><Announcements /></RequirePermission>} />
+                  <Route path="audit-logs" element={<RequirePermission perm="audit.view"><AuditLogs /></RequirePermission>} />
+                  <Route path="settings" element={<RequirePermission perm="settings.view"><Settings /></RequirePermission>} />
                 </Route>
 
                 <Route path="*" element={<Navigate to="/" replace />} />

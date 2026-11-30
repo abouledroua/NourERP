@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { formatCurrency, formatDate } from '../utils/formatters';
 import Modal from '../components/Modal';
@@ -33,6 +34,8 @@ import CustomSelect from '../components/CustomSelect';
 export default function Students() {
   const navigate = useNavigate();
   const { t, isRTL } = useLanguage();
+
+  const { can } = useAuth();
   const { settings, tracks } = useSettings();
   const toast = useToast();
   const confirm = useConfirm();
@@ -537,6 +540,7 @@ export default function Students() {
         </div>
 
         <div className="flex items-center gap-2.5">
+          {can('students.export') && (
           <button
             onClick={handleExportExcel}
             className="flex items-center gap-1.5 px-3.5 py-2 bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold shadow-xs transition-colors"
@@ -544,6 +548,8 @@ export default function Students() {
             <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
             <span>{t('students.export_excel')}</span>
           </button>
+          )}
+          {can('students.create') && (
           <button
             onClick={handleOpenAddModal}
             className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-bold shadow-md shadow-emerald-600/30 transition-all"
@@ -551,6 +557,7 @@ export default function Students() {
             <Plus className="w-4 h-4" />
             <span>{t('students.add_btn')}</span>
           </button>
+          )}
         </div>
       </div>
 
@@ -630,7 +637,7 @@ export default function Students() {
       {/* Students Data Table */}
       <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
         <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-xs text-right rtl:text-right ltr:text-left">
+          <table className="no-card w-full text-xs text-right rtl:text-right ltr:text-left">
             <thead className="bg-slate-50/80 text-slate-500 font-bold border-b border-slate-100 uppercase tracking-wider">
               <tr className="[&>th]:text-right rtl:[&>th]:text-right ltr:[&>th]:text-left">
                 <th className="py-3.5 px-4">{t('students.col_matricule')}</th>
@@ -760,6 +767,7 @@ export default function Students() {
                       </td>
                       <td className="py-3 px-4 text-center">
                         <div className="flex items-center justify-center gap-1">
+                          {can('students.edit') && (
                           <button
                             onClick={() => handleOpenEditModal(st)}
                             title={t('students.edit', 'تعديل البيانات')}
@@ -767,6 +775,8 @@ export default function Students() {
                           >
                             <Edit className="w-4 h-4" />
                           </button>
+                          )}
+                          {can('students.delete') && (
                           <button
                             onClick={() => handleDeleteStudent(st)}
                             title={t('students.delete', 'حذف الملف')}
@@ -774,6 +784,7 @@ export default function Students() {
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
+                          )}
                         </div>
                       </td>
                     </tr>

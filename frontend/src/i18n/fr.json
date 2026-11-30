@@ -1302,6 +1302,121 @@
     "role_director": "Directeur",
     "role_supervisor": "Surveillant",
     "role_cashier": "Caissier",
-    "role_teacher": "Enseignant"
+    "role_teacher": "Enseignant",
+    "col_permissions": "Autorisations",
+    "all_permissions": "Toutes les autorisations",
+    "custom": "Personnalisé",
+    "permissions_title": "Accès et autorisations",
+    "permissions_hint": "Cochez ce que cet utilisateur peut voir et faire. Le choix du rôle remplit ses autorisations par défaut ; ajustez ensuite librement.",
+    "select_all": "Tout cocher",
+    "clear_all": "Tout décocher",
+    "reset_role_defaults": "Défauts du rôle",
+    "super_admin_note": "Un super administrateur possède toujours toutes les autorisations et est le seul à pouvoir gérer les utilisateurs."
+  },
+  "perm": {
+    "dashboard": {
+      "_title": "Tableau de bord",
+      "view": "Voir le tableau de bord"
+    },
+    "students": {
+      "_title": "Élèves",
+      "view": "Voir les élèves",
+      "create": "Ajouter un élève",
+      "edit": "Modifier un élève",
+      "delete": "Supprimer un élève",
+      "assign_class": "Inscrire dans un groupe",
+      "remove_class": "Retirer d'un groupe",
+      "export": "Exporter vers Excel"
+    },
+    "guardians": {
+      "_title": "Tuteurs",
+      "view": "Voir les tuteurs",
+      "create": "Ajouter un tuteur",
+      "edit": "Modifier un tuteur",
+      "delete": "Supprimer un tuteur",
+      "reset_password": "Réinitialiser le mot de passe portail"
+    },
+    "classes": {
+      "_title": "Groupes",
+      "view": "Voir les groupes",
+      "create": "Ajouter un groupe",
+      "edit": "Modifier un groupe",
+      "delete": "Supprimer un groupe",
+      "rollover": "Passage des élèves (rollover)"
+    },
+    "rooms": {
+      "_title": "Salles",
+      "view": "Voir les salles",
+      "create": "Ajouter une salle",
+      "edit": "Modifier une salle",
+      "delete": "Supprimer une salle"
+    },
+    "teachers": {
+      "_title": "Enseignants",
+      "view": "Voir les enseignants",
+      "create": "Ajouter un enseignant",
+      "edit": "Modifier un enseignant",
+      "delete": "Supprimer un enseignant",
+      "pay": "Payer les salaires",
+      "substitutions": "Gérer les remplacements"
+    },
+    "attendance": {
+      "_title": "Présences",
+      "view": "Voir les présences",
+      "save": "Faire l'appel",
+      "notify_parent": "Marquer parent notifié"
+    },
+    "timetable": {
+      "_title": "Emploi du temps",
+      "view": "Voir l'emploi du temps",
+      "edit": "Ajouter / supprimer des séances"
+    },
+    "grades": {
+      "_title": "Notes",
+      "view": "Voir les notes",
+      "save": "Saisir les notes",
+      "compute_cards": "Calculer les bulletins"
+    },
+    "announcements": {
+      "_title": "Annonces",
+      "view": "Voir les annonces",
+      "create": "Publier une annonce",
+      "edit": "Modifier une annonce",
+      "delete": "Supprimer une annonce"
+    },
+    "finance": {
+      "_title": "Finances",
+      "view": "Voir les finances et le journal",
+      "collect_payment": "Encaisser les frais de scolarité",
+      "cash_transactions": "Saisir recettes / dépenses",
+      "void": "Annuler des transactions",
+      "manage_accounts": "Gérer les caisses",
+      "transfer": "Virements entre caisses"
+    },
+    "pos": {
+      "_title": "Magasin / Caisse",
+      "view": "Voir le magasin et les ventes",
+      "sell": "Effectuer des ventes",
+      "manage_products": "Gérer les produits",
+      "settle_debt": "Régler les dettes magasin"
+    },
+    "audit": {
+      "_title": "Journal d'audit",
+      "view": "Voir le journal d'audit"
+    },
+    "settings": {
+      "_title": "Paramètres",
+      "view": "Ouvrir les paramètres",
+      "edit_general": "Modifier les infos de l'établissement",
+      "manage_tracks": "Gérer les filières",
+      "manage_years": "Gérer les années scolaires",
+      "manage_devices": "Approuver / bloquer les postes",
+      "backup": "Créer des sauvegardes",
+      "restore": "Restaurer la base de données"
+    }
+  },
+  "no_access": {
+    "title": "Accès refusé",
+    "message": "Vous n'avez pas l'autorisation d'ouvrir cette page. Contactez l'administrateur."
   }
 }

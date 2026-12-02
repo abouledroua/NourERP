@@ -1311,7 +1311,11 @@
     "select_all": "Tout cocher",
     "clear_all": "Tout décocher",
     "reset_role_defaults": "Défauts du rôle",
-    "super_admin_note": "Un super administrateur possède toujours toutes les autorisations et est le seul à pouvoir gérer les utilisateurs."
+    "super_admin_note": "Un super administrateur possède toujours toutes les autorisations et est le seul à pouvoir gérer les utilisateurs.",
+    "require_pw_change": "Exiger un nouveau mot de passe à la prochaine connexion",
+    "require_pw_change_hint": "Cochez si vous communiquez un mot de passe temporaire : l'utilisateur choisira le sien en se connectant.",
+    "pw_change_pending": "Doit changer son mot de passe",
+    "pw_change_pending_hint": "Cet utilisateur devra choisir un nouveau mot de passe à sa prochaine connexion."
   },
   "perm": {
     "dashboard": {

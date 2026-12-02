@@ -18,6 +18,7 @@ const EMPTY_FORM = {
   status: 'ACTIVE',
   password: '',
   password_confirm: '',
+  require_password_change: true, // new accounts: temporary password by default
   permissions: []
 };
 
@@ -62,7 +63,7 @@ export default function UsersManager() {
 
   const openModal = (u = null) => {
     if (u) {
-      setForm({ ...EMPTY_FORM, ...u, email: u.email || '', phone: u.phone || '', password: '', password_confirm: '', permissions: u.permissions || defaultsFor(u.role) });
+      setForm({ ...EMPTY_FORM, ...u, email: u.email || '', phone: u.phone || '', password: '', password_confirm: '', permissions: u.permissions || defaultsFor(u.role), require_password_change: !!Number(u.must_change_password) });
     } else {
       setForm({ ...EMPTY_FORM, permissions: defaultsFor(EMPTY_FORM.role) });
     }
@@ -128,6 +129,7 @@ export default function UsersManager() {
     };
     if (form.password) payload.password = form.password;
     if (form.id) payload.status = form.status;
+    if (form.id !== currentUser?.id) payload.require_password_change = !!form.require_password_change;
     if (isSelf) delete payload.role;
 
     try {
@@ -242,6 +244,11 @@ export default function UsersManager() {
                   }`}>
                     {u.status === 'ACTIVE' ? t('users.status_active') : t('users.status_inactive')}
                   </span>
+                  {!!Number(u.must_change_password) && (
+                    <span className="block w-fit mt-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-700" title={t('users.pw_change_pending_hint')}>
+                      {t('users.pw_change_pending')}
+                    </span>
+                  )}
                 </td>
                 <td className="p-2.5">
                   <div className="flex items-center justify-center gap-1">
@@ -340,6 +347,17 @@ export default function UsersManager() {
                       autoComplete="new-password" required={!form.id || !!form.password}
                       onChange={e => setForm({ ...form, password_confirm: e.target.value })} className={inputCls} />
                   </div>
+                  {!isSelf && (
+                    <label className="flex items-start gap-2 mt-3 cursor-pointer">
+                      <input type="checkbox" checked={!!form.require_password_change}
+                        onChange={e => setForm({ ...form, require_password_change: e.target.checked })}
+                        className="w-4 h-4 mt-0.5 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500" />
+                      <span>
+                        <span className="block text-xs font-bold text-slate-700">{t('users.require_pw_change')}</span>
+                        <span className="block text-[11px] text-slate-400">{t('users.require_pw_change_hint')}</span>
+                      </span>
+                    </label>
+                  )}
                 </div>
 
                 {/* Permissions */}

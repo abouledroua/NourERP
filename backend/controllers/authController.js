@@ -204,7 +204,7 @@ export async function getProfile(req, res) {
 
 export async function listUsers(req, res) {
   try {
-    const users = await query('SELECT id, username, full_name, email, phone, role, permissions, status, last_login, created_at FROM users ORDER BY created_at DESC');
+    const users = await query('SELECT id, username, full_name, email, phone, role, permissions, status, must_change_password, last_login, created_at FROM users ORDER BY created_at DESC');
     res.json({
       success: true,
       data: users.map(u => {
@@ -220,7 +220,8 @@ export async function listUsers(req, res) {
 }
 
 export async function createUser(req, res) {
-  const { username, password, full_name, email, phone, role, permissions } = req.body;
+  const { username, password, full_name, email, phone, role, permissions, require_password_change } = req.body;
+  const mustChange = require_password_change === undefined ? 1 : (require_password_change ? 1 : 0);
   if (!username || !password || !full_name) {
     return res.status(400).json({ success: false, message: 'الحقول الأساسية مطلوبة / Required fields missing' });
   }
@@ -237,8 +238,8 @@ export async function createUser(req, res) {
     const hash = await bcrypt.hash(password, salt);
     const result = await query(
       `INSERT INTO users (username, password_hash, full_name, email, phone, role, permissions, status, must_change_password)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'ACTIVE', 1)`,
-      [username, hash, full_name, email || null, phone || null, role || 'TEACHER', permsToStore(permissions)]
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?)`,
+      [username, hash, full_name, email || null, phone || null, role || 'TEACHER', permsToStore(permissions), mustChange]
     );
 
     await logAudit(req.user.id, req.deviceId, req.workstationName, 'CREATE', 'users', result.insertId, { username, role, permissions: sanitizePermissions(permissions) }, req.ip);
@@ -262,7 +263,7 @@ const VALID_ROLES = ['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'TEACHER', 'CASHIER', '
 
 export async function updateUser(req, res) {
   const { id } = req.params;
-  const { username, password, full_name, email, phone, role, status, permissions } = req.body;
+  const { username, password, full_name, email, phone, role, status, permissions, require_password_change } = req.body;
   const targetId = parseInt(id, 10);
 
   try {
@@ -295,12 +296,15 @@ export async function updateUser(req, res) {
     if (role !== undefined) { cols.push('role = ?'); vals.push(role); }
     if (status !== undefined) { cols.push('status = ?'); vals.push(status); }
     if (permissions !== undefined) { cols.push('permissions = ?'); vals.push(permsToStore(permissions)); }
+    // only for other people's accounts (your own is changed from the password screen)
+    if (require_password_change !== undefined && targetId !== req.user.id) {
+      cols.push('must_change_password = ?');
+      vals.push(require_password_change ? 1 : 0);
+    }
     if (password) {
       const hash = await bcrypt.hash(password, await bcrypt.genSalt(10));
       cols.push('password_hash = ?');
       vals.push(hash);
-      // a password set by an administrator is temporary
-      if (targetId !== req.user.id) cols.push('must_change_password = 1');
     }
 
     if (cols.length === 0) {

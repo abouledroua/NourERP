@@ -1312,7 +1312,11 @@
     "select_all": "Select all",
     "clear_all": "Clear all",
     "reset_role_defaults": "Role defaults",
-    "super_admin_note": "A Super Admin always has every permission and is the only role that can manage users."
+    "super_admin_note": "A Super Admin always has every permission and is the only role that can manage users.",
+    "require_pw_change": "Require a new password at next login",
+    "require_pw_change_hint": "Tick this when you give out a temporary password: the user will choose their own when they log in.",
+    "pw_change_pending": "Must change password",
+    "pw_change_pending_hint": "This user will have to choose a new password at their next login."
   },
   "perm": {
     "dashboard": {

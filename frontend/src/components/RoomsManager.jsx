@@ -17,6 +17,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast, useConfirm } from '../context/UIFeedbackContext';
 import Modal from './Modal';
+import { formatNumber } from '../utils/formatters';
 
 export default function RoomsManager({ onRoomsChange }) {
   const { t, isRTL } = useLanguage();
@@ -214,7 +215,7 @@ export default function RoomsManager({ onRoomsChange }) {
           </div>
           <div>
             <div className="text-[11px] text-slate-500 font-semibold">{t('rooms.total_rooms', 'إجمالي القاعات')}</div>
-            <div className="text-lg font-black text-slate-900">{rooms.length}</div>
+            <div className="text-lg font-black text-slate-900">{formatNumber(rooms.length)}</div>
           </div>
         </div>
 
@@ -324,7 +325,7 @@ export default function RoomsManager({ onRoomsChange }) {
                     <td className="py-3 px-4">
                       {Number(r.classes_count) > 0 ? (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/60">
-                          {r.classes_count} {t('rooms.groups_count', 'فوج')}
+                          {formatNumber(r.classes_count)} {t('rooms.groups_count', 'فوج')}
                         </span>
                       ) : (
                         <span className="text-slate-400 text-xs">-</span>

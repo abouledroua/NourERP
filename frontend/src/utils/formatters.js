@@ -1,10 +1,17 @@
 /**
  * Format currency with thousands separator
  */
+// Thousands separator: the French format uses U+202F (narrow space), which the app
+// font cannot display, so it is replaced by a normal non-breaking space.
+export function formatNumber(value, decimals = 0) {
+  const num = Number(value);
+  if (value === undefined || value === null || value === '' || isNaN(num)) return String(value ?? '');
+  return num.toLocaleString('fr-FR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).replace(/[\u202F\u2009]/g, '\u00A0');
+}
+
 export function formatCurrency(amount, currency = 'DA') {
-  if (amount === undefined || amount === null || isNaN(amount)) return `0.00 ${currency}`;
-  const num = Number(amount);
-  return `${num.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+  if (amount === undefined || amount === null || isNaN(amount)) return `${formatNumber(0, 2)} ${currency}`;
+  return `${formatNumber(amount, 2)} ${currency}`;
 }
 
 /**
@@ -89,4 +96,11 @@ export function formatDateTime(dateTimeString) {
   } catch {
     return String(dateTimeString);
   }
+}
+
+// Up to `maxDecimals` decimals (e.g. hours: 18,5), same separator as formatNumber
+export function formatDecimal(value, maxDecimals = 2) {
+  const num = Number(value);
+  if (value === undefined || value === null || value === '' || isNaN(num)) return String(value ?? '');
+  return num.toLocaleString('fr-FR', { maximumFractionDigits: maxDecimals }).replace(/[  ]/g, ' ');
 }

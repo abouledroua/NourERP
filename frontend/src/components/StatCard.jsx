@@ -1,6 +1,8 @@
 import React from 'react';
+import { formatNumber } from '../utils/formatters';
 
-export default function StatCard({ title, value, subtitle, icon: Icon, color = 'emerald' }) {
+export default function StatCard({ title, value: rawValue, subtitle, icon: Icon, color = 'emerald', loading = false }) {
+  const value = typeof rawValue === 'number' ? formatNumber(rawValue) : rawValue;
   const colorMap = {
     emerald: {
       bg: 'bg-emerald-50',
@@ -41,9 +43,18 @@ export default function StatCard({ title, value, subtitle, icon: Icon, color = '
       <div className="flex items-start justify-between">
         <div className="space-y-1">
           <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">{title}</p>
-          <h3 className="text-2xl font-black text-slate-900 tracking-tight">{value}</h3>
-          {subtitle && (
-            <p className="text-xs text-slate-400 font-medium">{subtitle}</p>
+          {loading ? (
+            <div role="status" aria-busy="true" className="pt-1.5 space-y-2.5">
+              <div className={`h-6 w-36 rounded-lg ${scheme.bg} animate-pulse`} />
+              {subtitle && <div className="h-3 w-24 rounded bg-slate-100 animate-pulse" />}
+            </div>
+          ) : (
+            <>
+              <h3 className="text-2xl font-black text-slate-900 tracking-tight">{value}</h3>
+              {subtitle && (
+                <p className="text-xs text-slate-400 font-medium">{subtitle}</p>
+              )}
+            </>
           )}
         </div>
         {Icon && (

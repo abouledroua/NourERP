@@ -20,7 +20,7 @@ import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
-import { formatCurrency, formatDate } from '../utils/formatters';
+import { formatCurrency, formatDate, formatNumber } from '../utils/formatters';
 import StatCard from '../components/StatCard';
 import Modal from '../components/Modal';
 import MultiReceiptModal from '../components/MultiReceiptModal';
@@ -494,6 +494,7 @@ export default function Finance() {
           title={t('finance.kpi_total_paid')}
           value={formatCurrency(kpis?.totalOverallPaid || 0, settings.currency)}
           subtitle={t('finance.kpi_total_paid_sub')}
+          loading={loading}
           icon={Wallet}
           color="emerald"
         />
@@ -501,6 +502,7 @@ export default function Finance() {
           title={t('finance.kpi_total_debt')}
           value={formatCurrency(kpis?.totalOutstandingDebt || 0, settings.currency)}
           subtitle={t('finance.kpi_total_debt_sub')}
+          loading={loading}
           icon={AlertCircle}
           color="rose"
         />
@@ -508,6 +510,7 @@ export default function Finance() {
           title={t('finance.kpi_tuition_paid')}
           value={formatCurrency(kpis?.tuitionPaid || 0, settings.currency)}
           subtitle={`${t('finance.kpi_tuition_debt_label')} ${formatCurrency(kpis?.tuitionDebt || 0, settings.currency)}`}
+          loading={loading}
           icon={Coins}
           color="blue"
         />
@@ -515,6 +518,7 @@ export default function Finance() {
           title={t('finance.kpi_store_receivables')}
           value={formatCurrency(kpis?.storeDebt || 0, settings.currency)}
           subtitle={`${t('finance.kpi_store_paid_label')} ${formatCurrency(kpis?.storePaid || 0, settings.currency)}`}
+          loading={loading}
           icon={ShoppingBag}
           color="amber"
         />
@@ -798,7 +802,7 @@ export default function Finance() {
           {!loading && filteredCashTransactions.length > 0 && (
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-100 bg-slate-50/40">
               <div className="text-xs font-bold text-slate-500">
-                {t('common.total', 'المجموع')}: {filteredCashTransactions.length}
+                {t('common.total', 'المجموع')}: {formatNumber(filteredCashTransactions.length)}
               </div>
               <div className="flex items-center justify-center gap-2">
                 <button

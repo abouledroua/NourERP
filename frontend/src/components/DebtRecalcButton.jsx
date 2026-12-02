@@ -6,10 +6,10 @@ import Modal from './Modal';
 import { useLanguage } from '../context/LanguageContext';
 import { useSettings } from '../context/SettingsContext';
 import { useToast, useConfirm } from '../context/UIFeedbackContext';
-import { formatCurrency, formatDate } from '../utils/formatters';
+import { formatCurrency, formatDate, formatNumber } from '../utils/formatters';
 
 function Compare({ label, before, after, money, currency }) {
-  const fmt = (v) => money ? formatCurrency(v, currency) : Number(v || 0).toLocaleString('fr-FR');
+  const fmt = (v) => money ? formatCurrency(v, currency) : formatNumber(v || 0);
   const changed = Math.abs(Number(before) - Number(after)) > 0.009;
   return (
     <div className="rounded-2xl border border-slate-200 p-4">
@@ -82,8 +82,8 @@ export default function DebtRecalcButton({ onDone }) {
             </div>
 
             <ul className="space-y-1.5 text-slate-600">
-              <li>{t('debt_recalc.receipts_checked', { count: report.receipts_checked.toLocaleString('fr-FR') })}</li>
-              <li>{t('debt_recalc.receipts_superseded', { count: report.receipts_superseded.toLocaleString('fr-FR') })}</li>
+              <li>{t('debt_recalc.receipts_checked', { count: formatNumber(report.receipts_checked) })}</li>
+              <li>{t('debt_recalc.receipts_superseded', { count: formatNumber(report.receipts_superseded) })}</li>
             </ul>
 
             {report.excluded_receipts.length > 0 && (

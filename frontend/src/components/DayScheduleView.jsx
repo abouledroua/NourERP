@@ -4,6 +4,7 @@ import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/UIFeedbackContext';
 import { printElement } from '../utils/printElement';
+import { formatDecimal } from '../utils/formatters';
 
 // Saturday first (school week), Friday last
 const WEEK = [
@@ -226,7 +227,7 @@ export default function DayScheduleView({ rooms = [] }) {
                 <div key={room} className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs break-inside-avoid">
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <div className="font-black text-sm text-slate-900 flex items-center gap-1.5"><DoorOpen className="w-4 h-4 text-violet-600" />{room}</div>
-                    <div className="text-[11px] text-slate-500 font-mono">{t('day_view.room_busy', { count: list.length, hours: (busyMin / 60).toLocaleString(lang === 'ar' ? 'ar' : 'fr-FR', { maximumFractionDigits: 1 }) })}</div>
+                    <div className="text-[11px] text-slate-500 font-mono">{t('day_view.room_busy', { count: list.length, hours: formatDecimal(busyMin / 60, 1) })}</div>
                   </div>
                   {/* time bar */}
                   <div dir="ltr" className="relative h-8 rounded-lg bg-slate-100 overflow-hidden">

@@ -9,7 +9,7 @@ import {
   ArrowRight, Users, Edit, UserPlus, BookOpen, 
   MapPin, CheckCircle, AlertCircle, FileText, Save, X, Printer, Trash2, ArrowRightLeft, Calendar, Wallet
 } from 'lucide-react';
-import { formatCurrency } from '../utils/formatters';
+import { formatCurrency, formatNumber } from '../utils/formatters';
 import Modal from '../components/Modal';
 import TimeInput from '../components/TimeInput';
 import CustomSelect from '../components/CustomSelect';
@@ -526,7 +526,7 @@ export default function ClassDetails() {
               <div className="flex items-center justify-between text-sm">
                 <span className="text-slate-600">{t('classes.students_enrolled')}:</span>
                 <span className="font-black text-slate-900">
-                  {classInfo.enrolled_students_count} / {classInfo.capacity}
+                  {formatNumber(classInfo.enrolled_students_count)} / {classInfo.capacity}
                 </span>
               </div>
               
@@ -583,7 +583,7 @@ export default function ClassDetails() {
             <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <h3 className="font-black text-slate-800 flex items-center gap-2">
                 <Users className="w-5 h-5 text-emerald-600" />
-                {t('classes.view_roster')} ({roster.length})
+                {t('classes.view_roster')} ({formatNumber(roster.length)})
               </h3>
               {can('students.assign_class') && (
               <button

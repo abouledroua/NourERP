@@ -5,7 +5,7 @@ import fr from '../i18n/fr.json';
 import en from '../i18n/en.json';
 import { useLanguage } from '../context/LanguageContext';
 import { useSettings } from '../context/SettingsContext';
-import { formatDate } from '../utils/formatters';
+import { formatDate, formatNumber } from '../utils/formatters';
 import { printElement } from '../utils/printElement';
 
 const DICT = { ar, fr, en };
@@ -59,7 +59,7 @@ export default function EnrollmentFormModal({ student, enrollment, guardians = [
 
   const priceUnit = { MONTH_BASED: L.per_month, SESSION_BASED: L.per_session, HOUR_BASED: L.per_hour }[enrollment.pricing_type] || '';
   const fee = Number(enrollment.pricing_value) > 0
-    ? `${Number(enrollment.pricing_value).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} ${currency}${priceUnit ? ` / ${priceUnit}` : ''}`
+    ? `${formatNumber(enrollment.pricing_value, 2)} ${currency}${priceUnit ? ` / ${priceUnit}` : ''}`
     : '';
 
   const relLabel = (r) => L[`rel_${String(r || '').toLowerCase()}`] || r || '';

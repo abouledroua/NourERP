@@ -12,6 +12,7 @@ import Teachers from './Teachers';
 import TimeInput from '../components/TimeInput';
 import CustomSelect from '../components/CustomSelect';
 import AmountInput from '../components/AmountInput';
+import { formatNumber } from '../utils/formatters';
 
 const DAY_OPTIONS = [6, 0, 1, 2, 3, 4, 5];
 
@@ -701,7 +702,7 @@ export default function Classes() {
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-slate-500 font-medium">{t('classes.occupancy_label')}:</span>
                     <span className="font-bold text-slate-900">
-                      {cls.enrolled_students_count} / {cls.capacity} {t('classes.students_count')} ({occupancy}%)
+                      {formatNumber(cls.enrolled_students_count)} / {cls.capacity} {t('classes.students_count')} ({occupancy}%)
                     </span>
                   </div>
                   <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
@@ -798,7 +799,7 @@ export default function Classes() {
       {!loading && filteredClasses.length > 0 && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-6 px-2">
           <div className="text-xs font-bold text-slate-500">
-            {t('common.total', 'المجموع')}: {filteredClasses.length} {t('classes.title', 'الأفواج / Groups')}
+            {t('common.total', 'المجموع')}: {formatNumber(filteredClasses.length)} {t('classes.title', 'الأفواج / Groups')}
           </div>
           <div className="flex items-center justify-center gap-2">
             <button

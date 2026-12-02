@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { formatNumber } from '../utils/formatters';
 import ar from '../i18n/ar.json';
 import fr from '../i18n/fr.json';
 import en from '../i18n/en.json';
@@ -54,7 +55,8 @@ export function LanguageProvider({ children }) {
 
     if (typeof result === 'string' && Object.keys(vars).length > 0) {
       for (const [vKey, vVal] of Object.entries(vars)) {
-        result = result.replaceAll(`{${vKey}}`, vVal !== undefined && vVal !== null ? vVal : '');
+        const shown = typeof vVal === 'number' ? formatNumber(vVal) : vVal;
+        result = result.replaceAll(`{${vKey}}`, shown !== undefined && shown !== null ? shown : '');
       }
     }
 

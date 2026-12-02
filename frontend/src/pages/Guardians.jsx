@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
+import { formatNumber } from '../utils/formatters';
 
 export default function Guardians() {
   const { t, isRTL, lang } = useLanguage();
@@ -302,7 +303,7 @@ export default function Guardians() {
                     <td className="px-6 py-4 text-center">
                       <div className="flex flex-col items-center gap-1">
                         <span className={`inline-flex items-center justify-center px-2.5 py-1 rounded-full text-xs font-bold ${guardian.linked_students_count > 0 ? 'bg-blue-50 text-blue-600' : 'bg-slate-100 text-slate-500'}`}>
-                          {guardian.linked_students_count}
+                          {formatNumber(guardian.linked_students_count)}
                         </span>
                         {guardian.children_names && (
                           <span className="text-[10px] text-slate-500 max-w-[150px] truncate" title={guardian.children_names}>

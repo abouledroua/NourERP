@@ -4,7 +4,7 @@ import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
-import { formatCurrency, formatDate } from '../utils/formatters';
+import { formatCurrency, formatDate, formatNumber } from '../utils/formatters';
 import Modal from '../components/Modal';
 import PhotoUpload from '../components/PhotoUpload';
 import { useToast, useConfirm } from '../context/UIFeedbackContext';
@@ -551,7 +551,7 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
       {!loading && filteredTeachers.length > 0 && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-2">
           <div className="text-xs font-bold text-slate-500">
-            {t('common.total', 'المجموع')}: {filteredTeachers.length} {t('teachers.title', 'الأساتذة / Teachers')}
+            {t('common.total', 'المجموع')}: {formatNumber(filteredTeachers.length)} {t('teachers.title', 'الأساتذة / Teachers')}
           </div>
           <div className="flex items-center justify-center gap-2">
             <button

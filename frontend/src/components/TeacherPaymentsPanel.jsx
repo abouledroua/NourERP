@@ -4,7 +4,7 @@ import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
 import { useSettings } from '../context/SettingsContext';
 import { useToast } from '../context/UIFeedbackContext';
-import { formatCurrency, formatDate } from '../utils/formatters';
+import { formatCurrency, formatDate, formatNumber, formatDecimal } from '../utils/formatters';
 import { exportJsonToExcel } from '../utils/excelExport';
 import CustomSelect from './CustomSelect';
 import DateInput from './DateInput';
@@ -147,9 +147,9 @@ export default function TeacherPaymentsPanel({ teacherId = null, teacherName = '
       {/* Totals for the filtered period */}
       <div className={`grid gap-3 ${teacherId ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 min-[420px]:grid-cols-2 xl:grid-cols-4'}`}>
         <StatTile icon={Wallet} label={t('teacher_payments.total_paid')} value={formatCurrency(totals.total_amount || 0, currency)} />
-        <StatTile icon={Receipt} label={t('teacher_payments.payments_count')} value={totals.count || 0} tone="sky" />
-        <StatTile icon={Clock} label={t('teacher_payments.total_hours')} value={Number(totals.total_hours || 0).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} tone="amber" />
-        {!teacherId && <StatTile icon={Users} label={t('teacher_payments.teachers_paid')} value={totals.teachers_count || 0} tone="violet" />}
+        <StatTile icon={Receipt} label={t('teacher_payments.payments_count')} value={formatNumber(totals.count || 0)} tone="sky" />
+        <StatTile icon={Clock} label={t('teacher_payments.total_hours')} value={formatDecimal(totals.total_hours || 0, 2)} tone="amber" />
+        {!teacherId && <StatTile icon={Users} label={t('teacher_payments.teachers_paid')} value={formatNumber(totals.teachers_count || 0)} tone="violet" />}
       </div>
 
       {/* Filters */}
@@ -230,7 +230,7 @@ export default function TeacherPaymentsPanel({ teacherId = null, teacherName = '
                       {typeLabel(r.payment_type)}
                     </span>
                   </td>
-                  <td className="px-4 py-3 font-mono text-slate-600">{Number(r.hours_taught) > 0 ? Number(r.hours_taught).toLocaleString('fr-FR') : '-'}</td>
+                  <td className="px-4 py-3 font-mono text-slate-600">{Number(r.hours_taught) > 0 ? formatDecimal(r.hours_taught, 2) : '-'}</td>
                   <td className="px-4 py-3 font-mono font-black text-slate-900 whitespace-nowrap">{formatCurrency(r.total_amount, currency)}</td>
                   <td className="px-4 py-3 text-slate-600">{r.account_name || '-'}</td>
                   <td className="px-4 py-3 text-slate-500 text-[11px]">{r.notes || '-'}</td>

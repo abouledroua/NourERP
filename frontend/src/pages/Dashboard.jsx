@@ -17,7 +17,7 @@ import {
 import api from '../utils/api';
 import { useLanguage } from '../context/LanguageContext';
 import { useSettings } from '../context/SettingsContext';
-import { formatCurrency, formatDateTime, formatDate } from '../utils/formatters';
+import { formatCurrency, formatDateTime, formatDate, formatNumber } from '../utils/formatters';
 import StatCard from '../components/StatCard';
 
 export default function Dashboard() {
@@ -105,14 +105,14 @@ export default function Dashboard() {
         <StatCard
           title={t('dashboard.kpi_students')}
           value={students?.total || 0}
-          subtitle={`${students?.active || 0} ${t('dashboard.kpi_active_students')}`}
+          subtitle={`${formatNumber(students?.active || 0)} ${t('dashboard.kpi_active_students')}`}
           icon={GraduationCap}
           color="emerald"
         />
         <StatCard
           title={t('dashboard.kpi_teachers')}
           value={teachers?.total || 0}
-          subtitle={`${classes?.total || 0} ${t('dashboard.kpi_classes')}`}
+          subtitle={`${formatNumber(classes?.total || 0)} ${t('dashboard.kpi_classes')}`}
           icon={Users}
           color="blue"
         />

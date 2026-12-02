@@ -261,7 +261,16 @@
     "confirm_assign_class": "تأكيد الإلحاق بالفوج",
     "view_details": "عرض ملف التلميذ",
     "transfer_class": "تحويل التلميذ إلى فوج آخر",
-    "assigned_at": "تاريخ التسجيل"
+    "assigned_at": "تاريخ التسجيل",
+    "default_avatar_char": "ط",
+    "no_class": "بدون قسم",
+    "no_track": "بدون مسار",
+    "guardian_label": "ولي أمر",
+    "guardian_credentials_title": "معلومات الدخول للأولياء",
+    "guardians_created_success": "تم إنشاء حسابات الأولياء بنجاح",
+    "guardians_credentials_warning": "يرجى الاحتفاظ بمعلومات الدخول التالية. لن يتم عرض كلمات المرور مرة أخرى.",
+    "password_label": "كلمة المرور:",
+    "invoice_short": "فاتورة"
   },
   "classes": {
     "grade_level_placeholder": "مثال: السنة الأولى...",
@@ -407,7 +416,8 @@
     "all_payment_types": "كل طرق الدفع",
     "grades": "المستويات",
     "grades_placeholder": "مثال: الأولى، الثانية متوسط",
-    "no_results": "لا يوجد أساتذة يطابقون شروط البحث"
+    "no_results": "لا يوجد أساتذة يطابقون شروط البحث",
+    "ph_specialty": "رياضيات، فيزياء، علوم..."
   },
   "finance": {
     "financial_account": "الحساب المالي",
@@ -504,8 +514,8 @@
     "modal_cash_desc": "البيان والشرح *",
     "modal_cash_desc_placeholder": "وصف تفصيلي للعملية المالية والفاتورة المرفقة...",
     "modal_cash_submit": "تسجيل في الخزينة",
-    "kpi_tuition_collected": "[MISSING AR] finance.kpi_tuition_collected",
-    "kpi_store_revenue": "[MISSING AR] finance.kpi_store_revenue",
+    "kpi_tuition_collected": "الاشتراكات المحصلة",
+    "kpi_store_revenue": "مداخيل المتجر",
     "manage_financial_accounts": "إدارة الحسابات المالية",
     "transfer_balance": "تحويل رصيد",
     "add_account": "إضافة حساب",
@@ -721,10 +731,11 @@
     "modal_add_title": "إضافة حصة دراسية للجدول",
     "save_slot_btn": "حفظ الحصة في الجدول",
     "delete_slot": "حذف الحصة",
-    "time_from": "[MISSING AR] timetable.time_from",
-    "time_to": "[MISSING AR] timetable.time_to",
+    "time_from": "من",
+    "time_to": "إلى",
     "day": "اليوم",
-    "no_schedule": "لا توجد أوقات دراسة محددة"
+    "no_schedule": "لا توجد أوقات دراسة محددة",
+    "by_day": "حسب اليوم"
   },
   "audit": {
     "title": "سجل العمليات والرقابة الإدارية",
@@ -868,7 +879,9 @@
     "confirm_transfer": "تأكيد التحويل",
     "transfer_class_msg": "هل أنت متأكد من تحويل التلميذ إلى الفوج \"{toClassName}\"?",
     "confirm_unassign": "إلغاء تعيين التلميذ",
-    "confirm_status_change_msg": "هل أنت متأكد من تغيير حالة الفوج"
+    "confirm_status_change_msg": "هل أنت متأكد من تغيير حالة الفوج",
+    "delete_btn": "حذف",
+    "save_btn": "حفظ"
   },
   "toast": {
     "room_created": "تم إنشاء القاعة بنجاح",
@@ -948,7 +961,7 @@
     "student_updated": "تم تحديث بيانات التلميذ بنجاح",
     "class_updated": "Class updated successfully",
     "update_failed": "Failed to update class",
-    "fetch_failed": "[MISSING AR] toast.fetch_failed",
+    "fetch_failed": "تعذر تحميل البيانات",
     "transfer_success": "تم تحويل التلميذ بنجاح",
     "transfer_failed": "فشل تحويل التلميذ",
     "teacher_updated": "تم تحديث بيانات الأستاذ بنجاح",
@@ -961,7 +974,9 @@
     "teacher_pay_failed": "خطأ في دفع الراتب",
     "unassign_success": "تمت إزالة التلميذ بنجاح",
     "unassign_failed": "فشل إزالة التلميذ",
-    "select_student_required": "يرجى اختيار التلميذ"
+    "select_student_required": "يرجى اختيار التلميذ",
+    "error": "حدث خطأ، يرجى المحاولة مجدداً",
+    "success": "تمت العملية بنجاح"
   },
   "common": {
     "cash": "نقداً",
@@ -1011,15 +1026,16 @@
     "reset": "إعادة ضبط",
     "all_grades": "كل المستويات",
     "all_teachers": "كل الأساتذة",
-    "saving": "جاري الحفظ..."
+    "saving": "جارٍ الحفظ...",
+    "done": "تم",
+    "search_placeholder": "بحث...",
+    "no_results": "لا توجد نتائج",
+    "menu": "القائمة",
+    "question_mark": "؟",
+    "no_teachers_found": "لا يوجد أساتذة",
+    "no_rooms_found": "لا توجد قاعات",
+    "back": "رجوع"
   },
-  "": {
-    "": "[MISSING AR] ."
-  },
-  "print": "[MISSING AR] print",
-  "T": "[MISSING AR] T",
-  ",": "[MISSING AR] ,",
-  "content-type": "[MISSING AR] content-type",
   "rooms": {
     "title": "إدارة القاعات الدراسية",
     "subtitle": "إضافة وتعديل وحذف القاعات الدراسية وتحديد سعتها ومواقعها وتجهيزاتها",
@@ -1057,7 +1073,11 @@
     "type_lab": "مخبر علمي",
     "type_amphi": "مدرج",
     "type_sport": "قاعة رياضة",
-    "type_other": "أخرى"
+    "type_other": "أخرى",
+    "ph_name": "مثال: القاعة 01",
+    "ph_building": "مثال: الجناح أ",
+    "ph_floor": "مثال: الطابق الأول",
+    "ph_equipment": "تجهيزات (عاكس ضوئي، تكييف، حواسيب...)"
   },
   "announcements": {
     "title": "التبليغات والإعلانات المدرسية",
@@ -1092,7 +1112,19 @@
     "modal_expires_label": "تاريخ انتهاء الصلاحية (اختياري)",
     "save_success": "تم نشر الإعلان بنجاح",
     "update_success": "تم تحديث الإعلان بنجاح",
-    "delete_success": "تم حذف الإعلان بنجاح"
+    "delete_success": "تم حذف الإعلان بنجاح",
+    "load_failed": "فشل تحميل الإعلانات",
+    "save_failed": "حدث خطأ أثناء حفظ الإعلان",
+    "delete_failed": "فشل حذف الإعلان",
+    "search_placeholder": "ابحث في الإعلانات...",
+    "loading": "جاري تحميل الإعلانات...",
+    "empty_hint": "يمكنك نشر إعلان جديد الآن وتوجيهه للجميع أو لفوج أو تلميذ محدد.",
+    "by": "بواسطة:",
+    "ph_title": "مثال: تنبيه بخصوص موعد امتحانات الفصل الأول...",
+    "choose_track": "-- اختر المسار الدراسي --",
+    "choose_class": "-- اختر القسم أو الفوج --",
+    "choose_student": "-- اختر التلميذ --",
+    "ph_body": "اكتب نص الإعلان الموجه هنا بكل تفاصيله..."
   },
   "parent_portal": {
     "password_update_success": "تم تحديث كلمة المرور بنجاح",
@@ -1215,7 +1247,9 @@
     "no_announcements": "لا توجد إعلانات جديدة موجهة لكم حالياً",
     "logout": "خروج",
     "settings": "إعدادات الحساب",
-    "all_children": "عرض عام"
+    "all_children": "عرض عام",
+    "login_failed": "فشل تسجيل الدخول",
+    "connection_failed": "فشل الاتصال بالنظام، يرجى المحاولة لاحقاً"
   },
   "setup": {
     "modal_title": "إنشاء سنة دراسية جديدة",
@@ -1269,7 +1303,15 @@
     "confirm_delete_title": "حذف ولي الأمر",
     "confirm_delete_desc": "هل أنت متأكد من رغبتك في حذف هذا الولي؟ هذا الإجراء لا يمكن التراجع عنه.",
     "confirm_reset_title": "إعادة تعيين كلمة المرور",
-    "confirm_reset_desc": "هل أنت متأكد من إعادة تعيين كلمة المرور؟ سيتم إنشاء كلمة مرور جديدة وإلغاء القديمة."
+    "confirm_reset_desc": "هل أنت متأكد من إعادة تعيين كلمة المرور؟ سيتم إنشاء كلمة مرور جديدة وإلغاء القديمة.",
+    "create_success": "تم إضافة الولي بنجاح",
+    "create_error": "تعذرت إضافة الولي",
+    "add_new": "إضافة ولي",
+    "add_title": "إضافة ولي أمر جديد",
+    "field_nin": "رقم التعريف الوطني (NIN)",
+    "children_of": "أبناء الولي",
+    "children_list": "قائمة الأبناء",
+    "no_children_found": "لا يوجد أبناء مسجلين"
   },
   "users": {
     "description": "إدارة الحسابات المسموح لها بالدخول إلى النظام وأدوارها.",
@@ -1547,5 +1589,61 @@
     "saving": "جارٍ الحفظ…",
     "logout": "تسجيل الخروج",
     "done": "تم تغيير كلمة المرور."
+  },
+  "parents": {
+    "no_parent_found_by_nin": "لا يوجد ولي أمر مسجل بهذا الرقم",
+    "duplicate_nin": "لا يمكن أن يتطابق رقم التعريف الوطني لاثنين من الأولياء"
+  },
+  "pickers": {
+    "choose_date": "اختيار من التقويم",
+    "date_format_error": "صيغة التاريخ يجب أن تكون: يوم/شهر/سنة (JJ/MM/AAAA)",
+    "choose_time": "اختيار الوقت",
+    "time_format_error": "صيغة الوقت يجب أن تكون: ساعة:دقيقة (HH:MM)"
+  },
+  "arabic_kb": {
+    "settings_title": "إعدادات لوحة المفاتيح العربية",
+    "short_phonetic": "صوتي",
+    "short_off": "غير مفعل",
+    "show_virtual": "إظهار لوحة المفاتيح المرئية",
+    "hide_virtual": "إخفاء اللوحة المرئية",
+    "menu_title": "لوحة المفاتيح العربية (إدخال فوري)",
+    "menu_intro": "يقوم النظام بتحويل الحروف المكتوبة باللاتينية إلى العربية تلقائياً فورياً:",
+    "azerty_label": "AZERTY (الجزائر والمغرب العربي)",
+    "azerty_desc": "موصى به للأجهزة بلوحة مفاتيح فرنسية",
+    "qwerty_label": "QWERTY (اللوحة القياسية 101)",
+    "qwerty_desc": "للأجهزة بالإنجليزية",
+    "phonetic_label": "صوتي / Arabizi (مثال: y -> ي)",
+    "phonetic_desc": "كتابة بالحروف اللاتينية صوتياً",
+    "off_label": "إلغاء التحويل (إدخال الويندوز المباشر)",
+    "off_desc": "إذا كنت تستخدم مفاتيح الويندوز Alt+Shift",
+    "virtual_title": "لوحة المفاتيح العربية المرئية",
+    "backspace": "مسح حرف",
+    "space": "مسافة",
+    "clear_all": "مسح الكل"
+  },
+  "day_view": {
+    "title": "برنامج اليوم",
+    "groups_count": "الأفواج هذا اليوم",
+    "sessions_count": "الحصص",
+    "rooms_used": "القاعات المشغولة",
+    "conflicts": "حجوزات متداخلة",
+    "tab_groups": "الأفواج",
+    "tab_rooms": "شغل القاعات",
+    "search_placeholder": "ابحث عن فوج، أستاذ، مادة، قاعة…",
+    "print": "طباعة",
+    "empty_title": "لا توجد حصص مبرمجة يوم {day}",
+    "empty_hint": "حدد الأيام والتوقيت في بطاقة كل فوج (الأفواج ← تعديل)، أو أضف حصصاً من هذه الصفحة: ستظهر هنا.",
+    "col_time": "التوقيت",
+    "col_group": "الفوج",
+    "col_subject": "المادة",
+    "col_teacher": "الأستاذ",
+    "col_room": "القاعة",
+    "col_students": "التلاميذ",
+    "teacher_clash": "محجوز في نفس الوقت",
+    "no_room": "بدون قاعة",
+    "conflicts_hint": "{count} حجز متداخل: فوجان في نفس القاعة وفي نفس الوقت (باللون الأحمر).",
+    "room_busy": "{count} حصة · {hours} سا",
+    "without_room": "{count} حصة بدون قاعة",
+    "free_rooms": "{count} قاعة شاغرة طوال اليوم"
   }
 }

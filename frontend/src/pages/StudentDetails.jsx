@@ -1338,7 +1338,7 @@ export default function StudentDetails() {
                     <div>
                       <div className="flex items-center gap-2">
                         <ShoppingBag className="w-3.5 h-3.5 text-slate-500" />
-                        <span className="font-mono font-bold text-slate-800 text-xs">{sale.receipt_number || `فاتورة #${sale.id}`}</span>
+                        <span className="font-mono font-bold text-slate-800 text-xs">{sale.receipt_number || `${t('students.invoice_short')} #${sale.id}`}</span>
                       </div>
                       <span className="text-slate-400 text-[10px] block mt-1">{formatDate(sale.created_at)}</span>
                     </div>

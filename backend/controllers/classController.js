@@ -1,6 +1,8 @@
 import { query, executeTransaction } from "../config/db.js";
 import { logAudit } from "../middlewares/deviceGuard.js";
 import { studentDebtSql } from "../services/debtService.js";
+import { syncGroupSchedule, getGroupSchedule } from "../services/scheduleService.js";
+import { IN_GROUP, GROUP_COUNTS, groupCountFor } from "../services/groupMembership.js";
 
 const VALID_CLASS_STATUS_TRANSITIONS = {
   PENDING: ["PENDING", "ACTIVE"],
@@ -74,12 +76,7 @@ export async function listClasses(req, res) {
       JOIN academic_tracks t ON c.academic_track_id = t.id
       LEFT JOIN subjects sub ON c.subject_id = sub.id
       LEFT JOIN teachers tea ON c.homeroom_teacher_id = tea.id
-      LEFT JOIN (
-        SELECT current_class_id, COUNT(*) AS cnt
-        FROM students
-        WHERE status = 'ACTIVE' AND current_class_id IS NOT NULL
-        GROUP BY current_class_id
-      ) sc ON sc.current_class_id = c.id
+      LEFT JOIN ${GROUP_COUNTS} sc ON sc.class_id = c.id
       WHERE 1=1
     `;
     const params = [];
@@ -140,15 +137,13 @@ export async function getClassById(req, res) {
         sub.color_code AS subject_color_code,
         CONCAT(tea.first_name, ' ', tea.last_name) AS homeroom_teacher_name,
         tea.phone AS homeroom_teacher_phone,
-        COUNT(s.id) AS enrolled_students_count
+        ${groupCountFor("c.id")} AS enrolled_students_count
       FROM classes c
       JOIN academic_years y ON c.academic_year_id = y.id
       JOIN academic_tracks t ON c.academic_track_id = t.id
       LEFT JOIN subjects sub ON c.subject_id = sub.id
       LEFT JOIN teachers tea ON c.homeroom_teacher_id = tea.id
-      LEFT JOIN students s ON s.current_class_id = c.id AND s.status = 'ACTIVE'
       WHERE c.id = ?
-      GROUP BY c.id
     `,
       [id],
     );
@@ -156,9 +151,10 @@ export async function getClassById(req, res) {
     if (!cls) {
       return res
         .status(404)
-        .json({ success: false, message: "Class not found" });
+        .json({ success: false, message: "الفوج غير موجود / Class not found" });
     }
 
+    cls.schedule = await getGroupSchedule(cls.id);
     res.json({ success: true, data: cls });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -187,10 +183,10 @@ export async function getClassRoster(req, res) {
         ${studentDebtSql("s.id")} AS total_debt
       FROM students s
       LEFT JOIN student_enrollments se ON se.student_id = s.id AND se.class_id = ?
-      WHERE s.current_class_id = ?
+      WHERE ${IN_GROUP}
       ORDER BY s.last_name_ar ASC, s.first_name_ar ASC
     `,
-      [id, id],
+      [id, id, id],
     );
 
     res.json({ success: true, data: students });
@@ -213,6 +209,7 @@ export async function createClass(req, res) {
     homeroom_teacher_id,
     subject_id,
     classroom,
+    schedule,
   } = req.body;
   const normalizedPricingType = normalizePricingType(pricing_type);
   if (!academic_year_id || !academic_track_id || !name || !subject_id) {
@@ -264,6 +261,7 @@ export async function createClass(req, res) {
       { name, grade_level },
       req.ip,
     );
+    await syncGroupSchedule(result.insertId, schedule, { teacherId: homeroom_teacher_id, subjectId: subject_id });
     res.status(201).json({
       success: true,
       message: "تم إنشاء الفوج/القسم بنجاح / Class created successfully",
@@ -288,6 +286,7 @@ export async function updateClass(req, res) {
     subject_id,
     classroom,
     status,
+    schedule,
   } = req.body;
   const normalizedPricingType = normalizePricingType(pricing_type);
 
@@ -299,7 +298,7 @@ export async function updateClass(req, res) {
     if (!existingClass) {
       return res.status(404).json({
         success: false,
-        message: "Class not found",
+        message: "الفوج غير موجود / Class not found",
       });
     }
 
@@ -340,6 +339,14 @@ export async function updateClass(req, res) {
       req.body,
       req.ip,
     );
+    // the group's days/hours live in the timetable (teacher/subject follow the group)
+    const teacherAfter = homeroom_teacher_id ?? existingClass.homeroom_teacher_id ?? null;
+    const subjectAfter = subject_id !== undefined ? (subject_id || null) : (existingClass.subject_id ?? null);
+    if (schedule !== undefined) {
+      await syncGroupSchedule(id, schedule, { teacherId: teacherAfter, subjectId: subjectAfter });
+    } else {
+      await query("UPDATE timetables SET teacher_id = ?, subject_id = ? WHERE class_id = ? AND source = 'GROUP'", [teacherAfter, subjectAfter, id]);
+    }
     res.json({
       success: true,
       message: "تم تعديل بيانات القسم بنجاح / Class updated successfully",
@@ -354,11 +361,9 @@ export async function deleteClass(req, res) {
   try {
     const [classRecord] = await query(
       `
-      SELECT c.status, COUNT(s.id) AS student_count
+      SELECT c.status, ${groupCountFor("c.id")} AS student_count
       FROM classes c
-      LEFT JOIN students s ON s.current_class_id = c.id
       WHERE c.id = ?
-      GROUP BY c.id
     `,
       [id],
     );
@@ -366,7 +371,7 @@ export async function deleteClass(req, res) {
     if (!classRecord) {
       return res
         .status(404)
-        .json({ success: false, message: "Class not found" });
+        .json({ success: false, message: "الفوج غير موجود / Class not found" });
     }
 
     if (!canDeleteClass(classRecord)) {

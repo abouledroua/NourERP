@@ -204,8 +204,8 @@
     "student_not_found_desc": "The requested record could not be found or has been moved. Please check the students list.",
     "no_results": "No students match the search criteria",
     "cleared": "Cleared 0.00",
-    "first_name_placeholder": "إسم التلميذ",
-    "last_name_placeholder": "لقب التلميذ",
+    "first_name_placeholder": "Student's first name",
+    "last_name_placeholder": "Student's last name",
     "birth_place_placeholder": "Algiers",
     "parent_job_placeholder": "Engineer, Merchant, Employee...",
     "address_placeholder": "Neighborhood, City, State",
@@ -261,7 +261,16 @@
     "assigning_class": "Enrolling...",
     "view_details": "View Student Profile",
     "transfer_class": "Transfer Student to Another Group",
-    "assigned_at": "Enrolled At"
+    "assigned_at": "Enrolled At",
+    "default_avatar_char": "S",
+    "no_class": "No group",
+    "no_track": "No track",
+    "guardian_label": "Guardian",
+    "guardian_credentials_title": "Guardian login credentials",
+    "guardians_created_success": "Guardian accounts created successfully",
+    "guardians_credentials_warning": "Keep these login details: the passwords will not be shown again.",
+    "password_label": "Password:",
+    "invoice_short": "Invoice"
   },
   "classes": {
     "grade_level_placeholder": "e.g. 1st Grade, Year 1...",
@@ -407,7 +416,8 @@
     "all_payment_types": "All Payment Types",
     "grades": "Grades",
     "grades_placeholder": "e.g. 1AM, 2AM",
-    "no_results": "No teachers match your search criteria"
+    "no_results": "No teachers match your search criteria",
+    "ph_specialty": "Mathematics, physics, science…"
   },
   "finance": {
     "financial_account": "Financial Account",
@@ -504,8 +514,8 @@
     "modal_cash_desc": "Description & Explanation *",
     "modal_cash_desc_placeholder": "Detailed description of the transaction and voucher...",
     "modal_cash_submit": "Record in Petty Cash",
-    "kpi_tuition_collected": "[MISSING EN] finance.kpi_tuition_collected",
-    "kpi_store_revenue": "[MISSING EN] finance.kpi_store_revenue",
+    "kpi_tuition_collected": "Tuition collected",
+    "kpi_store_revenue": "Store revenue",
     "manage_financial_accounts": "Manage Financial Accounts",
     "transfer_balance": "Transfer Balance",
     "add_account": "Add Account",
@@ -721,10 +731,11 @@
     "modal_add_title": "Add Course Slot to Timetable",
     "save_slot_btn": "Save Slot to Schedule",
     "delete_slot": "Delete Slot",
-    "time_from": "[MISSING EN] timetable.time_from",
-    "time_to": "[MISSING EN] timetable.time_to",
+    "time_from": "From",
+    "time_to": "To",
     "day": "Day",
-    "no_schedule": "No schedule configured"
+    "no_schedule": "No schedule configured",
+    "by_day": "By day"
   },
   "audit": {
     "title": "Administrative Audit Logs",
@@ -868,7 +879,9 @@
     "confirm_transfer": "Confirm Transfer",
     "transfer_class_msg": "Are you sure you want to transfer the student to group \"{toClassName}\"?",
     "confirm_unassign": "Unassign Student",
-    "confirm_status_change_msg": "Are you sure you want to change the status of group"
+    "confirm_status_change_msg": "Are you sure you want to change the status of group",
+    "delete_btn": "Delete",
+    "save_btn": "Save"
   },
   "toast": {
     "room_created": "Room created successfully",
@@ -948,7 +961,7 @@
     "student_updated": "Student updated successfully",
     "class_updated": "Class updated successfully",
     "update_failed": "Failed to update class",
-    "fetch_failed": "[MISSING EN] toast.fetch_failed",
+    "fetch_failed": "Could not load the data",
     "transfer_success": "Student transferred successfully",
     "transfer_failed": "Failed to transfer student",
     "teacher_updated": "Teacher data updated successfully",
@@ -961,7 +974,9 @@
     "teacher_pay_failed": "Failed to pay teacher",
     "unassign_success": "Student removed successfully",
     "unassign_failed": "Failed to remove student",
-    "select_student_required": "Please select a student"
+    "select_student_required": "Please select a student",
+    "error": "Something went wrong, please try again",
+    "success": "Done successfully"
   },
   "common": {
     "cash": "Cash",
@@ -1011,15 +1026,16 @@
     "reset": "Reset",
     "all_grades": "All Grades",
     "all_teachers": "All Teachers",
-    "saving": "Saving..."
+    "saving": "Saving…",
+    "done": "Done",
+    "search_placeholder": "Search…",
+    "no_results": "No results",
+    "menu": "Menu",
+    "question_mark": "?",
+    "no_teachers_found": "No teachers found",
+    "no_rooms_found": "No rooms found",
+    "back": "Back"
   },
-  "": {
-    "": "[MISSING EN] ."
-  },
-  "print": "[MISSING EN] print",
-  "T": "[MISSING EN] T",
-  ",": "[MISSING EN] ,",
-  "content-type": "[MISSING EN] content-type",
   "rooms": {
     "title": "Classrooms & Rooms Management",
     "subtitle": "Add, edit, and delete classrooms and manage capacities and locations",
@@ -1057,7 +1073,11 @@
     "type_lab": "Laboratory",
     "type_amphi": "Amphitheater",
     "type_sport": "Sports Hall",
-    "type_other": "Other"
+    "type_other": "Other",
+    "ph_name": "e.g. Room 01",
+    "ph_building": "e.g. Building A",
+    "ph_floor": "e.g. First floor",
+    "ph_equipment": "Equipment (projector, air conditioning, computers…)"
   },
   "announcements": {
     "title": "Announcements & Notices",
@@ -1092,7 +1112,19 @@
     "modal_expires_label": "Expiration Date (optional)",
     "save_success": "Announcement published successfully",
     "update_success": "Announcement updated successfully",
-    "delete_success": "Announcement deleted successfully"
+    "delete_success": "Announcement deleted successfully",
+    "load_failed": "Could not load announcements",
+    "save_failed": "Error saving the announcement",
+    "delete_failed": "Could not delete the announcement",
+    "search_placeholder": "Search announcements…",
+    "loading": "Loading announcements…",
+    "empty_hint": "Publish an announcement for everyone, a group or a specific student.",
+    "by": "By:",
+    "ph_title": "e.g. Reminder about first-term exam dates…",
+    "choose_track": "-- Choose a track --",
+    "choose_class": "-- Choose a group --",
+    "choose_student": "-- Choose a student --",
+    "ph_body": "Write the full announcement text here…"
   },
   "parent_portal": {
     "password_update_success": "Password updated successfully",
@@ -1215,7 +1247,9 @@
     "no_announcements": "No new announcements for you at this time",
     "logout": "Logout",
     "settings": "Account Settings",
-    "all_children": "General Overview"
+    "all_children": "General Overview",
+    "login_failed": "Login failed",
+    "connection_failed": "Could not reach the system, please try again later"
   },
   "setup": {
     "modal_title": "Create New Academic Year",
@@ -1269,7 +1303,15 @@
     "confirm_delete_title": "Delete Guardian",
     "confirm_delete_desc": "Are you sure you want to delete this guardian? This action cannot be undone.",
     "confirm_reset_title": "Reset Password",
-    "confirm_reset_desc": "Are you sure you want to reset the password? A new one will be generated and the old one will be revoked."
+    "confirm_reset_desc": "Are you sure you want to reset the password? A new one will be generated and the old one will be revoked.",
+    "create_success": "Guardian added successfully",
+    "create_error": "Error adding guardian",
+    "add_new": "Add guardian",
+    "add_title": "Add a new guardian",
+    "field_nin": "National ID number (NIN)",
+    "children_of": "Guardian's children",
+    "children_list": "Children list",
+    "no_children_found": "No children enrolled"
   },
   "users": {
     "description": "Manage the accounts that can sign in to the system and their roles.",
@@ -1547,5 +1589,61 @@
     "saving": "Saving…",
     "logout": "Log out",
     "done": "Password changed."
+  },
+  "parents": {
+    "no_parent_found_by_nin": "No parent found for this NIN",
+    "duplicate_nin": "Two guardians cannot share the same NIN"
+  },
+  "pickers": {
+    "choose_date": "Pick from calendar",
+    "date_format_error": "Date format must be DD/MM/YYYY",
+    "choose_time": "Pick a time",
+    "time_format_error": "Time format must be HH:MM"
+  },
+  "arabic_kb": {
+    "settings_title": "Arabic keyboard settings",
+    "short_phonetic": "phonetic",
+    "short_off": "off",
+    "show_virtual": "Show on-screen keyboard",
+    "hide_virtual": "Hide on-screen keyboard",
+    "menu_title": "Arabic keyboard (live input)",
+    "menu_intro": "Latin letters you type are converted to Arabic automatically:",
+    "azerty_label": "AZERTY (Algeria / Maghreb)",
+    "azerty_desc": "Recommended for French keyboards",
+    "qwerty_label": "QWERTY (standard 101 keyboard)",
+    "qwerty_desc": "For English keyboards",
+    "phonetic_label": "Phonetic / Arabizi (e.g. y -> ي)",
+    "phonetic_desc": "Type Arabic phonetically in Latin letters",
+    "off_label": "No conversion (direct Windows input)",
+    "off_desc": "If you switch layouts with Windows Alt+Shift",
+    "virtual_title": "On-screen Arabic keyboard",
+    "backspace": "Backspace",
+    "space": "Space",
+    "clear_all": "Clear all"
+  },
+  "day_view": {
+    "title": "Day schedule",
+    "groups_count": "Groups this day",
+    "sessions_count": "Sessions",
+    "rooms_used": "Rooms in use",
+    "conflicts": "Double bookings",
+    "tab_groups": "Groups",
+    "tab_rooms": "Room occupancy",
+    "search_placeholder": "Search group, teacher, subject, room…",
+    "print": "Print",
+    "empty_title": "No sessions scheduled on {day}",
+    "empty_hint": "Tick the days and hours in each group's form (Groups → Edit), or add sessions from this page: they will appear here.",
+    "col_time": "Time",
+    "col_group": "Group",
+    "col_subject": "Subject",
+    "col_teacher": "Teacher",
+    "col_room": "Room",
+    "col_students": "Students",
+    "teacher_clash": "double-booked",
+    "no_room": "No room",
+    "conflicts_hint": "{count} double booking(s): two groups in the same room at the same time (in red).",
+    "room_busy": "{count} session(s) · {hours} h",
+    "without_room": "{count} session(s) without a room",
+    "free_rooms": "{count} room(s) free all day"
   }
 }

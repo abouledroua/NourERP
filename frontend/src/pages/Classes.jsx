@@ -19,7 +19,7 @@ const createDefaultDaySchedule = () => Object.fromEntries(
   DAY_OPTIONS.map((day) => [
     day,
     {
-      enabled: day !== 5,
+      enabled: false,
       start: '08:00',
       end: '16:00',
       room: ''
@@ -51,6 +51,20 @@ const normalizePricingType = (value) => {
 };
 
 const getPricingPreset = (pricingType) => PRICING_PRESETS[normalizePricingType(pricingType)] || 0;
+
+
+// The group's days/hours are saved in the timetable as structured rows
+const toScheduleArray = (scheduleMap) => Object.entries(scheduleMap)
+  .filter(([, c]) => c?.enabled && c?.start && c?.end)
+  .map(([day, c]) => ({ day: Number(day), start: c.start, end: c.end, room: (c.room || '').trim() }));
+
+const fromScheduleArray = (rows) => {
+  const map = Object.fromEntries(DAY_OPTIONS.map((day) => [day, { enabled: false, start: '08:00', end: '09:00', room: '' }]));
+  (rows || []).forEach((r) => {
+    if (map[r.day] !== undefined) map[r.day] = { enabled: true, start: r.start, end: r.end, room: r.room || '' };
+  });
+  return map;
+};
 
 const serializeDaySchedule = (scheduleMap, t) => Object.entries(scheduleMap)
   .filter(([, config]) => config?.enabled && config?.start && config?.end)
@@ -321,6 +335,7 @@ export default function Classes() {
       const res = await api.post('/classes', {
         ...newClass,
         schedule_info: scheduleText,
+        schedule: toScheduleArray(daySchedule),
         academic_year_id: newClass.academic_year_id || activeYear?.id
       });
       if (res.success) {
@@ -349,7 +364,7 @@ export default function Classes() {
 
     const confirmed = await confirm({
       title: actionLabel,
-      message: `${t('dialog.confirm_status_change_msg', 'هل أنت متأكد من تغيير حالة الفوج')} "${cls.name}" ${t('common.to', 'إلى')} "${getClassStatusLabels(nextStatus, t)}"؟`,
+      message: `${t('dialog.confirm_status_change_msg', 'هل أنت متأكد من تغيير حالة الفوج')} "${cls.name}" ${t('common.to', 'إلى')} "${getClassStatusLabels(nextStatus, t)}"${t('common.question_mark')}`,
       confirmText: actionLabel,
       cancelText: t('dialog.cancel_btn', 'إلغاء'),
       type: 'warning',
@@ -985,7 +1000,7 @@ export default function Classes() {
                 {newClass.homeroom_teacher_id && teachers.find(t => String(t.id) === String(newClass.homeroom_teacher_id))?.photo_url ? (
                   <img
                     src={teachers.find(t => String(t.id) === String(newClass.homeroom_teacher_id)).photo_url}
-                    alt="Teacher"
+                    alt=""
                     className="w-10 h-10 rounded-full object-cover border border-slate-200 shadow-sm"
                   />
                 ) : newClass.homeroom_teacher_id ? (
@@ -1066,7 +1081,7 @@ export default function Classes() {
                     const reversedName = `${tea.last_name} ${tea.first_name}`.toLowerCase();
                     return fullName.includes(searchLower) || reversedName.includes(searchLower);
                   }).length === 0 && (
-                      <div className="p-3 text-sm text-slate-500 text-center">No teachers found</div>
+                      <div className="p-3 text-sm text-slate-500 text-center">{t('common.no_teachers_found')}</div>
                     )}
                 </div>
               )}
@@ -1218,7 +1233,7 @@ export default function Classes() {
                           const roomName = `${r.name}${r.building ? ` - ${r.building}` : ''}`.toLowerCase();
                           return roomName.includes(search);
                         }).length === 0 && (
-                            <div className="p-3 text-xs text-slate-500 text-center">No rooms found</div>
+                            <div className="p-3 text-xs text-slate-500 text-center">{t('common.no_rooms_found')}</div>
                           )}
                       </div>
                     )}

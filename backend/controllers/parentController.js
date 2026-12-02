@@ -32,7 +32,7 @@ export async function lookupParentByNin(req, res) {
   const nin = normalizeNin(req.query?.nin || req.body?.nin || "");
 
   if (!nin) {
-    return res.status(400).json({ success: false, message: "NIN is required" });
+    return res.status(400).json({ success: false, message: "رقم التعريف الوطني مطلوب / NIN is required" });
   }
 
   try {
@@ -463,17 +463,17 @@ export async function updateParentPassword(req, res) {
     
     // The parent is authenticated via authenticateToken, so we have req.user
     if (!req.user || !req.user.id) {
-      return res.status(401).json({ success: false, message: "Unauthorized." });
+      return res.status(401).json({ success: false, message: "غير مصرح / Unauthorized" });
     }
     const guardianId = req.user.id;
 
     if (!currentPassword || !newPassword) {
-      return res.status(400).json({ success: false, message: "Current and new password are required." });
+      return res.status(400).json({ success: false, message: "كلمة المرور الحالية والجديدة مطلوبتان / Current and new password are required" });
     }
 
     const [guardian] = await query("SELECT password_hash FROM guardians WHERE id = ?", [guardianId]);
     if (!guardian) {
-      return res.status(404).json({ success: false, message: "Guardian not found." });
+      return res.status(404).json({ success: false, message: "الولي غير موجود / Guardian not found" });
     }
 
     const isMatch = await bcrypt.compare(currentPassword, guardian.password_hash);

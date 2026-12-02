@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import { Keyboard, Check, X, Globe, Sparkles } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 // Standard Arabic 102 (AZERTY) layout mapping widely used in Algeria / Maghreb
 const AZERTY_ARABIC_MAP = {
@@ -98,6 +99,7 @@ const ArabicInput = forwardRef(({
   ...props
 }, ref) => {
   const internalRef = useRef(null);
+  const { t, isRTL } = useLanguage();
   useImperativeHandle(ref, () => internalRef.current);
 
   const containerRef = useRef(null);
@@ -297,7 +299,7 @@ const ArabicInput = forwardRef(({
             tabIndex={-1}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => setShowMenu(prev => !prev)}
-            title="إعدادات لوحة المفاتيح العربية / Clavier Arabe"
+            title={t('arabic_kb.settings_title')}
             className={`flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all ${
               layout !== 'off'
                 ? 'bg-emerald-100/90 text-emerald-800 hover:bg-emerald-200 border border-emerald-300/60'
@@ -306,7 +308,7 @@ const ArabicInput = forwardRef(({
           >
             <span className={`w-1.5 h-1.5 rounded-full ${layout !== 'off' ? 'bg-emerald-600 animate-pulse' : 'bg-slate-400'}`} />
             <span className="font-mono">
-              {layout === 'azerty' ? 'ع AZERTY' : layout === 'qwerty' ? 'ع QWERTY' : layout === 'phonetic' ? 'ع صوتي' : 'ع غير مفعل'}
+              {layout === 'azerty' ? 'ع AZERTY' : layout === 'qwerty' ? 'ع QWERTY' : layout === 'phonetic' ? `ع ${t('arabic_kb.short_phonetic')}` : `ع ${t('arabic_kb.short_off')}`}
             </span>
           </button>
 
@@ -315,7 +317,7 @@ const ArabicInput = forwardRef(({
             tabIndex={-1}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => setShowVirtualKeyboard(prev => !prev)}
-            title="إظهار لوحة المفاتيح المرئية / Afficher le clavier virtuel"
+            title={t('arabic_kb.show_virtual')}
             className={`p-1 rounded-lg text-xs transition-all ${
               showVirtualKeyboard
                 ? 'bg-emerald-600 text-white shadow-sm'
@@ -330,13 +332,13 @@ const ArabicInput = forwardRef(({
       {/* Settings Dropdown Menu */}
       {showMenu && (
         <div
-          dir="rtl"
+          dir={isRTL ? 'rtl' : 'ltr'}
           className="absolute z-50 left-0 top-full mt-1.5 w-64 bg-white rounded-2xl shadow-xl border border-slate-100 p-3 text-xs space-y-2 animate-in fade-in zoom-in-95 duration-150"
         >
           <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
             <span className="font-bold text-slate-800 flex items-center gap-1.5">
               <Globe size={13} className="text-emerald-600" />
-              لوحة المفاتيح العربية (إدخال فوري)
+              {t('arabic_kb.menu_title')}
             </span>
             <button
               type="button"
@@ -349,15 +351,15 @@ const ArabicInput = forwardRef(({
           </div>
 
           <p className="text-[11px] text-slate-500 leading-relaxed">
-            يقوم النظام بتحويل الحروف المكتوبة باللاتينية إلى العربية تلقائياً فورياً:
+            {t('arabic_kb.menu_intro')}
           </p>
 
           <div className="space-y-1">
             {[
-              { id: 'azerty', label: 'AZERTY (الجزائر والمغرب العربي)', desc: 'موصى به للأجهزة بلوحة مفاتيح فرنسية' },
-              { id: 'qwerty', label: 'QWERTY (اللوحة القياسية 101)', desc: 'للأجهزة بالإنجليزية' },
-              { id: 'phonetic', label: 'صوتي / Arabizi (مثال: y -> ي)', desc: 'كتابة بالحروف اللاتينية صوتياً' },
-              { id: 'off', label: 'إلغاء التحويل (إدخال الويندوز المباشر)', desc: 'إذا كنت تستخدم مفاتيح الويندوز Alt+Shift' },
+              { id: 'azerty', label: t('arabic_kb.azerty_label'), desc: t('arabic_kb.azerty_desc') },
+              { id: 'qwerty', label: t('arabic_kb.qwerty_label'), desc: t('arabic_kb.qwerty_desc') },
+              { id: 'phonetic', label: t('arabic_kb.phonetic_label'), desc: t('arabic_kb.phonetic_desc') },
+              { id: 'off', label: t('arabic_kb.off_label'), desc: t('arabic_kb.off_desc') },
             ].map(item => (
               <button
                 key={item.id}
@@ -395,7 +397,7 @@ const ArabicInput = forwardRef(({
               className="text-[11px] text-emerald-700 font-bold hover:underline flex items-center gap-1"
             >
               <Keyboard size={12} />
-              {showVirtualKeyboard ? 'إخفاء اللوحة المرئية' : 'إظهار لوحة المفاتيح المرئية'}
+              {showVirtualKeyboard ? t('arabic_kb.hide_virtual') : t('arabic_kb.show_virtual')}
             </button>
           </div>
         </div>
@@ -410,7 +412,7 @@ const ArabicInput = forwardRef(({
           <div className="flex items-center justify-between pb-1 text-[11px] text-slate-400 border-b border-slate-800">
             <div className="flex items-center gap-1.5">
               <Sparkles size={13} className="text-emerald-400" />
-              <span className="font-bold text-slate-200">لوحة المفاتيح العربية المرئية</span>
+              <span className="font-bold text-slate-200">{t('arabic_kb.virtual_title')}</span>
             </div>
             <button
               type="button"
@@ -454,7 +456,7 @@ const ArabicInput = forwardRef(({
                 }}
                 className="h-8 px-3 bg-red-900/40 hover:bg-red-700 active:scale-95 text-red-200 font-bold rounded-lg text-xs border border-red-800/60 transition-all flex items-center justify-center gap-1"
               >
-                ⌫ مسح حرف
+                ⌫ {t('arabic_kb.backspace')}
               </button>
               <button
                 type="button"
@@ -465,7 +467,7 @@ const ArabicInput = forwardRef(({
                 }}
                 className="h-8 flex-1 max-w-[180px] bg-slate-800 hover:bg-emerald-600 active:scale-95 text-slate-200 font-bold rounded-lg text-xs border border-slate-700 transition-all flex items-center justify-center"
               >
-                مسافة (Space)
+                {t('arabic_kb.space')}
               </button>
               <button
                 type="button"
@@ -487,7 +489,7 @@ const ArabicInput = forwardRef(({
                 }}
                 className="h-8 px-3 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 font-bold rounded-lg text-xs border border-slate-700 transition-all flex items-center justify-center"
               >
-                مسح الكل
+                {t('arabic_kb.clear_all')}
               </button>
             </div>
           </div>

@@ -1,22 +1,30 @@
 import { query } from '../config/db.js';
 
 export async function getTimetable(req, res) {
-  const { classId, teacherId } = req.query;
+  const { classId, teacherId, day } = req.query;
 
   try {
     let sql = `
-      SELECT 
+      SELECT
         tt.*,
+        TIME_FORMAT(tt.start_time, '%H:%i') AS start_hm,
+        TIME_FORMAT(tt.end_time, '%H:%i') AS end_hm,
         c.name AS class_name,
         c.grade_level,
+        c.status AS class_status,
+        c.matricule AS class_matricule,
+        y.name AS academic_year_name,
         sub.name_ar AS subject_name_ar,
         sub.name_en AS subject_name_en,
+        sub.name_fr AS subject_name_fr,
         sub.color_code,
-        CONCAT(tea.first_name, ' ', tea.last_name) AS teacher_name
+        CONCAT(tea.first_name, ' ', tea.last_name) AS teacher_name,
+        (SELECT COUNT(*) FROM student_enrollments se WHERE se.class_id = c.id) AS students_count
       FROM timetables tt
       JOIN classes c ON tt.class_id = c.id
-      JOIN subjects sub ON tt.subject_id = sub.id
-      JOIN teachers tea ON tt.teacher_id = tea.id
+      LEFT JOIN academic_years y ON c.academic_year_id = y.id
+      LEFT JOIN subjects sub ON tt.subject_id = sub.id
+      LEFT JOIN teachers tea ON tt.teacher_id = tea.id
       WHERE 1=1
     `;
     const params = [];
@@ -29,8 +37,13 @@ export async function getTimetable(req, res) {
       sql += ' AND tt.teacher_id = ?';
       params.push(teacherId);
     }
+    if (day !== undefined && day !== '') {
+      // day view: one weekday, only groups that are running
+      sql += " AND tt.day_of_week = ? AND c.status IN ('ACTIVE', 'PENDING')";
+      params.push(Number(day));
+    }
 
-    sql += ' ORDER BY tt.day_of_week ASC, tt.start_time ASC';
+    sql += ' ORDER BY tt.day_of_week ASC, tt.start_time ASC, c.name ASC';
     const rows = await query(sql, params);
     res.json({ success: true, data: rows });
   } catch (err) {
@@ -71,7 +84,7 @@ export async function addTimetableSlot(req, res) {
     const classConflicts = await query(`
       SELECT tt.*, sub.name_ar AS subject_name_ar
       FROM timetables tt
-      JOIN subjects sub ON tt.subject_id = sub.id
+      LEFT JOIN subjects sub ON tt.subject_id = sub.id
       WHERE tt.class_id = ?
         AND tt.day_of_week = ?
         AND (

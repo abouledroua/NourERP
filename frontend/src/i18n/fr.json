@@ -203,8 +203,8 @@
     "student_not_found_desc": "Le dossier demandé est introuvable ou a été déplacé. Veuillez vérifier la liste des élèves.",
     "no_results": "Aucun élève ne correspond aux critères de recherche",
     "cleared": "Soldé 0.00",
-    "first_name_placeholder": "إسم التلميذ",
-    "last_name_placeholder": "لقب التلميذ",
+    "first_name_placeholder": "Prénom de l'élève",
+    "last_name_placeholder": "Nom de l'élève",
     "birth_place_placeholder": "Alger",
     "parent_job_placeholder": "Ingénieur, commerçant, fonctionnaire...",
     "address_placeholder": "Quartier, commune, wilaya",
@@ -261,7 +261,16 @@
     "confirm_assign_class": "Confirmer l'inscription",
     "view_details": "Voir le profil de l'élève",
     "transfer_class": "Transférer l'étudiant vers un autre groupe",
-    "assigned_at": "Date d'inscription"
+    "assigned_at": "Date d'inscription",
+    "default_avatar_char": "É",
+    "no_class": "Sans groupe",
+    "no_track": "Sans filière",
+    "guardian_label": "Tuteur",
+    "guardian_credentials_title": "Identifiants des tuteurs",
+    "guardians_created_success": "Comptes des tuteurs créés avec succès",
+    "guardians_credentials_warning": "Conservez ces identifiants : les mots de passe ne seront plus affichés.",
+    "password_label": "Mot de passe :",
+    "invoice_short": "Facture"
   },
   "classes": {
     "grade_level_placeholder": "ex: 1ère Année...",
@@ -346,7 +355,8 @@
     "subject_taught": "Matière enseignée",
     "select_subject": "Sélectionner une matière",
     "validation_subject_required": "Veuillez sélectionner une matière pour ce groupe.",
-    "all_subjects": "Toutes les matières"
+    "all_subjects": "Toutes les matières",
+    "col_classes": "Groupes"
   },
   "teachers": {
     "delete_btn": "Supprimer l'enseignant",
@@ -406,7 +416,8 @@
     "all_payment_types": "Tous les types de paiement",
     "grades": "Niveaux",
     "grades_placeholder": "ex: 1AM, 2AM",
-    "no_results": "Aucun enseignant ne correspond à votre recherche"
+    "no_results": "Aucun enseignant ne correspond à votre recherche",
+    "ph_specialty": "Mathématiques, physique, sciences…"
   },
   "finance": {
     "financial_account": "Compte financier",
@@ -503,8 +514,8 @@
     "modal_cash_desc": "Libellé & Explication *",
     "modal_cash_desc_placeholder": "Description détaillée de l'opération et de la facture...",
     "modal_cash_submit": "Enregistrer en Caisse",
-    "kpi_tuition_collected": "[MISSING FR] finance.kpi_tuition_collected",
-    "kpi_store_revenue": "[MISSING FR] finance.kpi_store_revenue",
+    "kpi_tuition_collected": "Frais de scolarité encaissés",
+    "kpi_store_revenue": "Recettes du magasin",
     "manage_financial_accounts": "Gérer les comptes financiers",
     "transfer_balance": "Transférer le solde",
     "add_account": "Ajouter un compte",
@@ -720,10 +731,11 @@
     "modal_add_title": "Ajouter un Créneau au Planning",
     "save_slot_btn": "Enregistrer le créneau",
     "delete_slot": "Supprimer le créneau",
-    "time_from": "[MISSING FR] timetable.time_from",
-    "time_to": "[MISSING FR] timetable.time_to",
+    "time_from": "De",
+    "time_to": "À",
     "day": "Jour",
-    "no_schedule": "Aucun horaire configuré"
+    "no_schedule": "Aucun horaire configuré",
+    "by_day": "Par jour"
   },
   "audit": {
     "title": "Journal d'Audit & Sécurité",
@@ -867,7 +879,9 @@
     "confirm_transfer": "Confirmer le transfert",
     "transfer_class_msg": "Êtes-vous sûr de vouloir transférer l'étudiant au groupe \"{toClassName}\"?",
     "confirm_unassign": "Désinscrire l'étudiant",
-    "confirm_status_change_msg": "Êtes-vous sûr de vouloir changer le statut du groupe"
+    "confirm_status_change_msg": "Êtes-vous sûr de vouloir changer le statut du groupe",
+    "delete_btn": "Supprimer",
+    "save_btn": "Enregistrer"
   },
   "toast": {
     "room_created": "Salle créée avec succès",
@@ -947,7 +961,7 @@
     "student_updated": "Dossier élève mis à jour avec succès",
     "class_updated": "Class updated successfully",
     "update_failed": "Failed to update class",
-    "fetch_failed": "[MISSING FR] toast.fetch_failed",
+    "fetch_failed": "Impossible de charger les données",
     "transfer_success": "Étudiant transféré avec succès",
     "transfer_failed": "Échec du transfert de l'étudiant",
     "teacher_updated": "Données de l'enseignant mises à jour avec succès",
@@ -960,7 +974,9 @@
     "teacher_pay_failed": "Échec du paiement du professeur",
     "unassign_success": "Étudiant retiré avec succès",
     "unassign_failed": "Échec du retrait de l'étudiant",
-    "select_student_required": "Veuillez sélectionner un élève"
+    "select_student_required": "Veuillez sélectionner un élève",
+    "error": "Une erreur est survenue, veuillez réessayer",
+    "success": "Opération réussie"
   },
   "common": {
     "cash": "Espèces",
@@ -1010,15 +1026,16 @@
     "reset": "Réinitialiser",
     "all_grades": "Tous les niveaux",
     "all_teachers": "Tous les enseignants",
-    "saving": "Enregistrement..."
+    "saving": "Enregistrement…",
+    "done": "Terminé",
+    "search_placeholder": "Rechercher…",
+    "no_results": "Aucun résultat",
+    "menu": "Menu",
+    "question_mark": " ?",
+    "no_teachers_found": "Aucun enseignant trouvé",
+    "no_rooms_found": "Aucune salle trouvée",
+    "back": "Retour"
   },
-  "": {
-    "": "[MISSING FR] ."
-  },
-  "print": "[MISSING FR] print",
-  "T": "[MISSING FR] T",
-  ",": "[MISSING FR] ,",
-  "content-type": "[MISSING FR] content-type",
   "rooms": {
     "title": "Gestion des Salles de Cours",
     "subtitle": "Ajout, modification et suppression des salles de cours et gestion des capacités",
@@ -1056,7 +1073,11 @@
     "type_lab": "Laboratoire",
     "type_amphi": "Amphithéâtre",
     "type_sport": "Salle de sport",
-    "type_other": "Autre"
+    "type_other": "Autre",
+    "ph_name": "ex. : Salle 01",
+    "ph_building": "ex. : Bâtiment A",
+    "ph_floor": "ex. : 1er étage",
+    "ph_equipment": "Équipements (vidéoprojecteur, climatisation, ordinateurs…)"
   },
   "announcements": {
     "title": "Annonces et Communications Scolaires",
@@ -1091,7 +1112,19 @@
     "modal_expires_label": "Date d'expiration (optionnel)",
     "save_success": "Annonce publiée avec succès",
     "update_success": "Annonce mise à jour avec succès",
-    "delete_success": "Annonce supprimée avec succès"
+    "delete_success": "Annonce supprimée avec succès",
+    "load_failed": "Impossible de charger les annonces",
+    "save_failed": "Erreur lors de l'enregistrement de l'annonce",
+    "delete_failed": "Impossible de supprimer l'annonce",
+    "search_placeholder": "Rechercher dans les annonces…",
+    "loading": "Chargement des annonces…",
+    "empty_hint": "Publiez une annonce pour tout le monde, un groupe ou un élève précis.",
+    "by": "Par :",
+    "ph_title": "ex. : Rappel des dates des examens du 1er trimestre…",
+    "choose_track": "-- Choisir une filière --",
+    "choose_class": "-- Choisir un groupe --",
+    "choose_student": "-- Choisir un élève --",
+    "ph_body": "Rédigez ici le texte complet de l'annonce…"
   },
   "parent_portal": {
     "password_update_success": "Mot de passe mis à jour avec succès",
@@ -1214,7 +1247,9 @@
     "no_announcements": "Aucune nouvelle annonce pour vous pour le moment",
     "logout": "Déconnexion",
     "settings": "Paramètres du compte",
-    "all_children": "Aperçu général"
+    "all_children": "Aperçu général",
+    "login_failed": "Échec de la connexion",
+    "connection_failed": "Connexion au système impossible, réessayez plus tard"
   },
   "setup": {
     "modal_title": "Créer une nouvelle année académique",
@@ -1268,7 +1303,15 @@
     "confirm_delete_title": "Supprimer le Tuteur",
     "confirm_delete_desc": "Êtes-vous sûr de vouloir supprimer ce tuteur ? Cette action est irréversible.",
     "confirm_reset_title": "Réinitialiser le Mot de Passe",
-    "confirm_reset_desc": "Êtes-vous sûr de vouloir réinitialiser le mot de passe ? Un nouveau mot de passe sera généré."
+    "confirm_reset_desc": "Êtes-vous sûr de vouloir réinitialiser le mot de passe ? Un nouveau mot de passe sera généré.",
+    "create_success": "Tuteur ajouté avec succès",
+    "create_error": "Impossible d'ajouter le tuteur",
+    "add_new": "Ajouter un tuteur",
+    "add_title": "Ajouter un nouveau tuteur",
+    "field_nin": "Numéro d'identification nationale (NIN)",
+    "children_of": "Enfants du tuteur",
+    "children_list": "Liste des enfants",
+    "no_children_found": "Aucun enfant inscrit"
   },
   "users": {
     "description": "Gérez les comptes autorisés à se connecter au système et leurs rôles.",
@@ -1546,5 +1589,61 @@
     "saving": "Enregistrement…",
     "logout": "Se déconnecter",
     "done": "Mot de passe modifié."
+  },
+  "parents": {
+    "no_parent_found_by_nin": "Aucun tuteur trouvé pour ce NIN",
+    "duplicate_nin": "Deux tuteurs ne peuvent pas avoir le même NIN"
+  },
+  "pickers": {
+    "choose_date": "Choisir dans le calendrier",
+    "date_format_error": "Format de date attendu : JJ/MM/AAAA",
+    "choose_time": "Choisir l'heure",
+    "time_format_error": "Format d'heure attendu : HH:MM"
+  },
+  "arabic_kb": {
+    "settings_title": "Paramètres du clavier arabe",
+    "short_phonetic": "phonétique",
+    "short_off": "désactivé",
+    "show_virtual": "Afficher le clavier virtuel",
+    "hide_virtual": "Masquer le clavier virtuel",
+    "menu_title": "Clavier arabe (saisie directe)",
+    "menu_intro": "Les lettres latines tapées sont converties automatiquement en arabe :",
+    "azerty_label": "AZERTY (Algérie / Maghreb)",
+    "azerty_desc": "Recommandé pour les claviers français",
+    "qwerty_label": "QWERTY (clavier standard 101)",
+    "qwerty_desc": "Pour les claviers anglais",
+    "phonetic_label": "Phonétique / Arabizi (ex. : y -> ي)",
+    "phonetic_desc": "Écrire l’arabe en lettres latines",
+    "off_label": "Sans conversion (saisie Windows directe)",
+    "off_desc": "Si vous utilisez Alt+Maj de Windows",
+    "virtual_title": "Clavier arabe virtuel",
+    "backspace": "Effacer",
+    "space": "Espace",
+    "clear_all": "Tout effacer"
+  },
+  "day_view": {
+    "title": "Programme du jour",
+    "groups_count": "Groupes ce jour",
+    "sessions_count": "Séances",
+    "rooms_used": "Salles occupées",
+    "conflicts": "Doubles réservations",
+    "tab_groups": "Groupes",
+    "tab_rooms": "Occupation des salles",
+    "search_placeholder": "Rechercher un groupe, enseignant, matière, salle…",
+    "print": "Imprimer",
+    "empty_title": "Aucune séance programmée le {day}",
+    "empty_hint": "Cochez les jours et horaires dans la fiche de chaque groupe (Groupes → Modifier), ou ajoutez des séances depuis cette page : elles apparaîtront ici.",
+    "col_time": "Horaire",
+    "col_group": "Groupe",
+    "col_subject": "Matière",
+    "col_teacher": "Enseignant",
+    "col_room": "Salle",
+    "col_students": "Élèves",
+    "teacher_clash": "déjà occupé",
+    "no_room": "Sans salle",
+    "conflicts_hint": "{count} double(s) réservation(s) : deux groupes dans la même salle au même moment (en rouge).",
+    "room_busy": "{count} séance(s) · {hours} h",
+    "without_room": "{count} séance(s) sans salle",
+    "free_rooms": "{count} salle(s) libre(s) toute la journée"
   }
 }

@@ -49,6 +49,16 @@ export async function authenticateToken(req, res, next) {
   }
   req.user = user;
 
+  // Parent sessions may only use the parent space (which checks each child
+  // belongs to the parent). Every staff endpoint is off limits to them.
+  if (user.role === 'PARENT') {
+    const p = req.originalUrl.split('?')[0];
+    if (!p.startsWith('/api/parent/') || p.startsWith('/api/parent/lookup')) {
+      return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'غير مسموح لحساب الولي / Not available to parent accounts' });
+    }
+    return next();
+  }
+
   // Staff accounts: block deactivated users and enforce a pending password change
   if (user.role !== 'PARENT' && user.id) {
     try {
@@ -68,14 +78,32 @@ export async function authenticateToken(req, res, next) {
 }
 
 // Uploaded files (student / teacher photos): any signed-in staff or parent session
-export function requireUploadAuth(req, res, next) {
+// Staff: any photo. Parents: only photos of their own children.
+export async function requireUploadAuth(req, res, next) {
   const token = bearerToken(req) || cookieToken(req);
   if (!token) return res.status(401).send('Authentication required');
+  let user;
   try {
-    jwt.verify(token, JWT_SECRET);
-    next();
+    user = jwt.verify(token, JWT_SECRET);
   } catch {
-    res.status(401).send('Invalid or expired session');
+    return res.status(401).send('Invalid or expired session');
+  }
+  if (user.role !== 'PARENT') return next();
+
+  try {
+    // req.path is relative to the /Uploads mount, e.g. /Students/student-123.png
+    const file = decodeURIComponent(req.path.split('/').pop() || '');
+    if (!file || !/^\/Students\//i.test(req.path) || !user.guardianId) return res.status(403).send('Forbidden');
+    const rows = await query(
+      `SELECT 1 FROM students s
+       JOIN student_guardian_mapping sgm ON sgm.student_id = s.id
+       WHERE sgm.guardian_id = ? AND s.photo_url LIKE ? LIMIT 1`,
+      [user.guardianId, `%/${file}`]
+    );
+    if (rows.length === 0) return res.status(403).send('Forbidden');
+    next();
+  } catch (err) {
+    res.status(500).send(err.message);
   }
 }
 
@@ -108,7 +136,7 @@ const FORBIDDEN_MSG = 'ليس لديك صلاحية لتنفيذ هذا الإج
 export function requirePermission(...perms) {
   return async (req, res, next) => {
     try {
-      if (!req.user) return res.status(401).json({ success: false, message: 'Authentication required' });
+      if (!req.user) return res.status(401).json({ success: false, message: 'مطلوب تسجيل الدخول / Authentication required' });
       const access = await loadUserAccess(Number(req.user.id));
       if (access.status !== 'ACTIVE') {
         return res.status(403).json({ success: false, message: 'الحساب معطل / Account is deactivated' });

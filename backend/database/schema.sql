@@ -176,8 +176,9 @@ CREATE TABLE IF NOT EXISTS class_subjects (
 CREATE TABLE IF NOT EXISTS timetables (
     id INT AUTO_INCREMENT PRIMARY KEY,
     class_id INT NOT NULL,
-    subject_id INT NOT NULL,
-    teacher_id INT NOT NULL,
+    subject_id INT NULL,
+    teacher_id INT NULL,
+    source VARCHAR(10) NOT NULL DEFAULT 'MANUAL', -- 'GROUP' = from the group's schedule, 'MANUAL' = Timetable page
     day_of_week TINYINT NOT NULL, -- 0=Sunday, 1=Monday, 2=Tuesday, 3=Wednesday, 4=Thursday, 5=Friday, 6=Saturday
     start_time TIME NOT NULL,
     end_time TIME NOT NULL,

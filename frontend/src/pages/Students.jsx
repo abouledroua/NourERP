@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Search,
@@ -34,7 +34,7 @@ import DebtRecalcButton from '../components/DebtRecalcButton';
 
 export default function Students() {
   const navigate = useNavigate();
-  const { t, isRTL } = useLanguage();
+  const { t, isRTL, lang } = useLanguage();
 
   const { can } = useAuth();
   const { settings, tracks } = useSettings();
@@ -527,6 +527,29 @@ export default function Students() {
     return String(gender || '-');
   };
 
+  // ---- Filter dropdowns (searchable) ----
+  const trackLabel = (tr) => (lang === 'fr' && tr.name_fr) || (lang === 'en' && tr.name_en) || tr.name_ar || tr.name_fr || tr.name_en || tr.code;
+  // Group names repeat across academic years: show the year (and non-active status)
+  const filterClassLabel = (c) => {
+    let label = c.academic_year_name ? `${c.name} · ${c.academic_year_name}` : c.name;
+    if (c.status && c.status !== 'ACTIVE') label += ` (${t(`classes.status_${c.status.toLowerCase()}`, c.status)})`;
+    return label;
+  };
+  const filterClassSearch = (c) => [c.matricule, c.homeroom_teacher_name, c.subject_name_fr, c.subject_name_ar, c.grade_level].filter(Boolean).join(' ');
+  // Only the chosen track's groups; active first, newest year first
+  const filterClasses = useMemo(() => {
+    const rank = { ACTIVE: 0, PENDING: 1, STOPPED: 2, ARCHIVED: 3 };
+    return classes
+      .filter(c => !selectedTrack || String(c.academic_track_id) === String(selectedTrack))
+      .slice()
+      .sort((a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9)
+        || String(b.academic_year_name || '').localeCompare(String(a.academic_year_name || ''))
+        || String(a.name || '').localeCompare(String(b.name || '')));
+  }, [classes, selectedTrack]);
+  // a group from another track no longer matches: clear it
+  useEffect(() => {
+    if (selectedClass && selectedTrack && !filterClasses.some(c => String(c.id) === String(selectedClass))) setSelectedClass('');
+  }, [selectedTrack]);
   return (
     <div className="space-y-6 max-w-[96%] 2xl:max-w-[90%] mx-auto">
       {/* Top Header */}
@@ -582,13 +605,14 @@ export default function Students() {
         {/* Track Filter */}
         <div className="w-full">
           <CustomSelect
+            searchable
             value={selectedTrack}
             onChange={(e) => setSelectedTrack(e.target.value)}
             className="bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
           >
             <option value="">{t('students.filter_track')}</option>
-            {tracks.map(t => (
-              <option key={t.id} value={t.id}>{t.name_ar}</option>
+            {tracks.map(tr => (
+              <option key={tr.id} value={tr.id} data-search={[tr.code, tr.name_ar, tr.name_fr, tr.name_en].filter(Boolean).join(' ')}>{trackLabel(tr)}</option>
             ))}
           </CustomSelect>
         </div>
@@ -596,13 +620,14 @@ export default function Students() {
         {/* Class Filter */}
         <div className="w-full">
           <CustomSelect
+            searchable
             value={selectedClass}
             onChange={(e) => setSelectedClass(e.target.value)}
             className="bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
           >
             <option value="">{t('students.filter_class')}</option>
-            {classes.map(c => (
-              <option key={c.id} value={c.id}>{c.name}</option>
+            {filterClasses.map(c => (
+              <option key={c.id} value={c.id} data-search={filterClassSearch(c)}>{filterClassLabel(c)}</option>
             ))}
           </CustomSelect>
         </div>
@@ -1436,7 +1461,6 @@ export default function Students() {
           <div className="flex flex-col items-center justify-center p-4 bg-emerald-50 rounded-2xl border border-emerald-100 text-emerald-600 mb-4">
             <CheckCircle2 className="w-12 h-12 mb-3" />
             <h4 className="font-bold text-lg text-center">{t('students.guardians_created_success', 'تم إنشاء حسابات الأولياء بنجاح')}</h4>
-            <p className="text-sm text-center mt-1">{t('students.guardians_created_success_en', 'Guardians accounts created successfully')}</p>
           </div>
           
           <div className="space-y-4">

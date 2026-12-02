@@ -65,7 +65,7 @@ export default function Announcements() {
         setAnnouncements(res.data);
       }
     } catch (err) {
-      toast.error(err.message || 'فشل تحميل الإعلانات');
+      toast.error(err.message || t('announcements.load_failed'));
     } finally {
       setLoading(false);
     }
@@ -140,7 +140,7 @@ export default function Announcements() {
       setIsModalOpen(false);
       fetchAnnouncements();
     } catch (err) {
-      toast.error(err.message || 'حدث خطأ أثناء حفظ الإعلان');
+      toast.error(err.message || t('announcements.save_failed'));
     } finally {
       setSaving(false);
     }
@@ -161,7 +161,7 @@ export default function Announcements() {
       toast.success(t('announcements.delete_success', 'تم حذف الإعلان بنجاح'));
       fetchAnnouncements();
     } catch (err) {
-      toast.error(err.message || 'فشل حذف الإعلان');
+      toast.error(err.message || t('announcements.delete_failed'));
     }
   };
 
@@ -201,7 +201,7 @@ export default function Announcements() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="ابحث في الإعلانات..."
+            placeholder={t('announcements.search_placeholder')}
             className="w-full bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-4 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
           />
           <Search className="w-4 h-4 text-slate-400 absolute right-3 top-3 pointer-events-none" />
@@ -239,13 +239,13 @@ export default function Announcements() {
       {loading ? (
         <div className="py-20 text-center">
           <div className="w-8 h-8 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-          <p className="text-xs text-slate-400">جاري تحميل الإعلانات...</p>
+          <p className="text-xs text-slate-400">{t('announcements.loading')}</p>
         </div>
       ) : announcements.length === 0 ? (
         <div className="bg-white rounded-3xl border border-slate-200/80 p-12 text-center text-slate-400 text-xs shadow-xs">
           <Megaphone className="w-12 h-12 text-slate-200 mx-auto mb-3" />
           <p className="font-bold text-slate-600">{t('announcements.no_announcements', 'لا توجد إعلانات منشورة حالياً')}</p>
-          <p className="mt-1 text-slate-400">يمكنك نشر إعلان جديد الآن وتوجيهه للجميع أو لفوج أو تلميذ محدد.</p>
+          <p className="mt-1 text-slate-400">{t('announcements.empty_hint')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -323,7 +323,7 @@ export default function Announcements() {
 
                 {ann.author_name && (
                   <span className="font-medium text-slate-600">
-                    بواسطة: {ann.author_name}
+                    {t('announcements.by')} {ann.author_name}
                   </span>
                 )}
               </div>
@@ -349,7 +349,7 @@ export default function Announcements() {
               required
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              placeholder="مثال: تنبيه بخصوص موعد امتحانات الفصل الأول..."
+              placeholder={t('announcements.ph_title')}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none font-bold"
             />
           </div>
@@ -399,7 +399,7 @@ export default function Announcements() {
                 onChange={(e) => setFormData({ ...formData, target_id: e.target.value })}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none font-bold"
               >
-                <option value="">-- اختر المسار الدراسي --</option>
+                <option value="">{t('announcements.choose_track')}</option>
                 {tracks.map((tr) => (
                   <option key={tr.id} value={tr.id}>{tr.name_ar}</option>
                 ))}
@@ -418,7 +418,7 @@ export default function Announcements() {
                 onChange={(e) => setFormData({ ...formData, target_id: e.target.value })}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none font-bold"
               >
-                <option value="">-- اختر القسم أو الفوج --</option>
+                <option value="">{t('announcements.choose_class')}</option>
                 {classes.map((cls) => (
                   <option key={cls.id} value={cls.id}>{cls.name} ({cls.grade_level})</option>
                 ))}
@@ -437,7 +437,7 @@ export default function Announcements() {
                 onChange={(e) => setFormData({ ...formData, target_id: e.target.value })}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none font-bold"
               >
-                <option value="">-- اختر التلميذ --</option>
+                <option value="">{t('announcements.choose_student')}</option>
                 {students.map((st) => (
                   <option key={st.id} value={st.id}>
                     {st.first_name_ar} {st.last_name_ar} ({st.matricule})
@@ -456,7 +456,7 @@ export default function Announcements() {
               rows={4}
               value={formData.content}
               onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-              placeholder="اكتب نص الإعلان الموجه هنا بكل تفاصيله..."
+              placeholder={t('announcements.ph_body')}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
             />
           </div>
@@ -486,7 +486,7 @@ export default function Announcements() {
               disabled={saving}
               className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl transition-all shadow-md shadow-emerald-600/20"
             >
-              {saving ? 'جاري الحفظ...' : editingId ? t('common.save_changes', 'حفظ التعديلات') : t('announcements.dispatch_new', 'نشر الإعلان')}
+              {saving ? t('common.saving') : editingId ? t('common.save_changes', 'حفظ التعديلات') : t('announcements.dispatch_new', 'نشر الإعلان')}
             </button>
           </div>
         </form>

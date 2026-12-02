@@ -222,6 +222,9 @@ export async function listUsers(req, res) {
 export async function createUser(req, res) {
   const { username, password, full_name, email, phone, role, permissions, require_password_change } = req.body;
   const mustChange = require_password_change === undefined ? 1 : (require_password_change ? 1 : 0);
+  if (password && WEAK_DEFAULT_PASSWORDS.includes(String(password))) {
+    return res.status(400).json({ success: false, code: 'PASSWORD_TOO_WEAK', message: 'كلمة المرور هذه معروفة وغير مسموح بها / This password is publicly known and not allowed' });
+  }
   if (!username || !password || !full_name) {
     return res.status(400).json({ success: false, message: 'الحقول الأساسية مطلوبة / Required fields missing' });
   }
@@ -264,6 +267,9 @@ const VALID_ROLES = ['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'TEACHER', 'CASHIER', '
 export async function updateUser(req, res) {
   const { id } = req.params;
   const { username, password, full_name, email, phone, role, status, permissions, require_password_change } = req.body;
+  if (password && WEAK_DEFAULT_PASSWORDS.includes(String(password))) {
+    return res.status(400).json({ success: false, code: 'PASSWORD_TOO_WEAK', message: 'كلمة المرور هذه معروفة وغير مسموح بها / This password is publicly known and not allowed' });
+  }
   const targetId = parseInt(id, 10);
 
   try {

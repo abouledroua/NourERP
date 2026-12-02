@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import { Clock } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 /**
  * TimeInput Component
@@ -19,6 +20,7 @@ const TimeInput = forwardRef(({
   onFocus,
   ...props
 }, ref) => {
+  const { t } = useLanguage();
   const inputRef = useRef(null);
   const hiddenPickerRef = useRef(null);
   useImperativeHandle(ref, () => inputRef.current);
@@ -179,7 +181,7 @@ const TimeInput = forwardRef(({
             type="button"
             tabIndex={-1}
             onClick={openClock}
-            title="اختيار الوقت / Choisir l'heure"
+            title={t('pickers.choose_time')}
             className="p-1 rounded-lg text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
           >
             <Clock size={15} />
@@ -200,7 +202,7 @@ const TimeInput = forwardRef(({
 
       {!isValid && (
         <span className="text-[10px] text-rose-500 font-medium mt-0.5 block">
-          صيغة الوقت يجب أن تكون: ساعة:دقيقة (HH:MM)
+          {t('pickers.time_format_error')}
         </span>
       )}
     </div>

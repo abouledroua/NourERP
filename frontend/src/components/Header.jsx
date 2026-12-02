@@ -21,7 +21,7 @@ export default function Header({ onMenuClick }) {
         <button
           onClick={onMenuClick}
           className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors"
-          title="Menu"
+          title={t('common.menu')}
         >
           <Menu className="w-6 h-6" />
         </button>

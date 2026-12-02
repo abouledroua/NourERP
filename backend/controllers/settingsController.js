@@ -157,7 +157,7 @@ export async function triggerBackup(req, res) {
       .status(500)
       .json({
         success: false,
-        message: "خطأ في إنشاء النسخة الاحتياطية: " + err.message,
+        message: "خطأ في إنشاء النسخة الاحتياطية / Backup failed: " + err.message,
       });
   }
 }
@@ -203,14 +203,14 @@ export async function restoreBackup(req, res) {
       .status(500)
       .json({
         success: false,
-        message: "خطأ أثناء استعادة البيانات: " + err.message,
+        message: "خطأ أثناء استعادة البيانات / Restore failed: " + err.message,
       });
   }
 }
 export async function createAcademicYear(req, res) {
   const { name, start_date, end_date } = req.body;
   if (!name || !start_date || !end_date) {
-    return res.status(400).json({ success: false, message: 'Missing fields' });
+    return res.status(400).json({ success: false, message: 'حقول ناقصة / Missing fields' });
   }
   try {
     const existing = await query('SELECT id FROM academic_years WHERE is_current = 1');
@@ -224,7 +224,7 @@ export async function createAcademicYear(req, res) {
       `INSERT INTO academic_terms (academic_year_id, name, term_number, start_date, end_date, is_current) VALUES (?, 'الفصل الدراسي الأول / Trimestre 1', 1, ?, ?, TRUE), (?, 'الفصل الدراسي الثاني / Trimestre 2', 2, ?, ?, FALSE), (?, 'الفصل الدراسي الثالث / Trimestre 3', 3, ?, ?, FALSE)`,
       [result.insertId, start_date, end_date, result.insertId, start_date, end_date, result.insertId, start_date, end_date]
     );
-    res.json({ success: true, message: 'Academic year created' });
+    res.json({ success: true, message: 'تم إنشاء السنة الدراسية / Academic year created' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

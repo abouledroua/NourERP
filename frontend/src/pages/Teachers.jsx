@@ -763,7 +763,7 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
                 type="text"
                 value={editTeacher.specialty}
                 onChange={e => setEditTeacher({ ...editTeacher, specialty: e.target.value })}
-                placeholder="رياضيات، فيزياء، علوم..."
+                placeholder={t('teachers.ph_specialty')}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
               />
             </div>

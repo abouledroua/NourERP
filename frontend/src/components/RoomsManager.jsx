@@ -393,7 +393,7 @@ export default function RoomsManager({ onRoomsChange }) {
                 required
                 value={form.name}
                 onChange={e => setForm({ ...form, name: e.target.value })}
-                placeholder="مثال: القاعة 01 / Salle 01"
+                placeholder={t('rooms.ph_name')}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
               />
             </div>
@@ -456,7 +456,7 @@ export default function RoomsManager({ onRoomsChange }) {
                 type="text"
                 value={form.building}
                 onChange={e => setForm({ ...form, building: e.target.value })}
-                placeholder="الجناح أ / Bâtiment A"
+                placeholder={t('rooms.ph_building')}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
               />
             </div>
@@ -466,7 +466,7 @@ export default function RoomsManager({ onRoomsChange }) {
                 type="text"
                 value={form.floor}
                 onChange={e => setForm({ ...form, floor: e.target.value })}
-                placeholder="الطابق الأول / 1er Étage"
+                placeholder={t('rooms.ph_floor')}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
               />
             </div>
@@ -478,7 +478,7 @@ export default function RoomsManager({ onRoomsChange }) {
               rows={2}
               value={form.notes}
               onChange={e => setForm({ ...form, notes: e.target.value })}
-              placeholder="تجهيزات (عاكس ضوئي، تكييف، حواسيب...)"
+              placeholder={t('rooms.ph_equipment')}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
             />
           </div>

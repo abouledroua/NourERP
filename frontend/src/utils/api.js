@@ -56,6 +56,20 @@ export async function syncDeviceIdentity() {
   return { deviceKey: getWorkstationFingerprint(), exists: false };
 }
 
+// Server messages are written "Arabic / English" (e.g. "الفوج غير موجود / Class not found").
+// Show only the part in the interface language (English for French, since the
+// server has no French text). Messages without that pattern are left as they are.
+const ARABIC_RE = /[؀-ۿ]/;
+export function localizeServerMessage(message) {
+  const i = message.lastIndexOf(" / ");
+  if (i === -1) return message;
+  const arabicPart = message.slice(0, i).trim();
+  const latinPart = message.slice(i + 3).trim();
+  if (!ARABIC_RE.test(arabicPart) || ARABIC_RE.test(latinPart) || !latinPart) return message;
+  const lang = localStorage.getItem("alnour_lang") || "ar";
+  return lang === "ar" ? arabicPart : latinPart;
+}
+
 export async function apiRequest(endpoint, options = {}) {
   const token = localStorage.getItem("alnour_token");
   const isFormData =
@@ -120,6 +134,7 @@ export async function apiRequest(endpoint, options = {}) {
   }
 
   const data = await response.json().catch(() => ({}));
+  if (data && typeof data.message === "string") data.message = localizeServerMessage(data.message);
   if (response.status === 403 && (data.code === "FORBIDDEN" || data.code === "PASSWORD_CHANGE_REQUIRED")) {
     // Permissions may have just changed: let AuthContext refresh them.
     window.dispatchEvent(new Event("alnour:access-denied"));

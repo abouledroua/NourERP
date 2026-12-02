@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { query } from "../config/db.js";
 import { ensureDebtColumns, ensureVoidColumns } from "./debtService.js";
 import { ensureSequenceTable } from "./numberingService.js";
+import { ensureTimetableColumns } from "./scheduleService.js";
 import { ensureMustChangeColumn, createInitialAdmin, flagWeakDefaultPasswords } from "./accountSecurity.js";
 
 /**
@@ -143,6 +144,7 @@ export async function checkAndInitializeDefaults() {
       await ensureDebtColumns();
       await ensureVoidColumns();
       await ensureSequenceTable();
+      await ensureTimetableColumns();
     } catch (colErr) {
       console.error("[STARTUP-CHECK] Error checking payments debt columns:", colErr.message);
     }

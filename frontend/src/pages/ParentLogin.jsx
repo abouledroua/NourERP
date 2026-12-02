@@ -47,10 +47,10 @@ export default function ParentLogin() {
       if (res.success && res.token) {
         saveParentSession(res);
       } else {
-        setError(res.message || 'فشل تسجيل الدخول');
+        setError(res.message || t('parent_portal.login_failed'));
       }
     } catch (err) {
-      setError(err.message || 'فشل الاتصال بالنظام، يرجى المحاولة لاحقاً');
+      setError(err.message || t('parent_portal.connection_failed'));
     } finally {
       setLoading(false);
     }

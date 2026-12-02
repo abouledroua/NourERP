@@ -362,7 +362,7 @@ export async function createAccount(req, res) {
     );
     res.json({
       success: true,
-      message: "Account created",
+      message: "تم إنشاء الصندوق / Account created",
       data: { id: result.insertId, name },
     });
   } catch (err) {

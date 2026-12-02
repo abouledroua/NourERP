@@ -1,4 +1,5 @@
 import { query, executeTransaction } from "../config/db.js";
+import { IN_GROUP } from '../services/groupMembership.js';
 
 export async function getClassAttendanceRoster(req, res) {
   const { classId, date } = req.query;
@@ -30,10 +31,10 @@ export async function getClassAttendanceRoster(req, res) {
         IFNULL(a.parent_notified, FALSE) AS parent_notified
       FROM students s
       LEFT JOIN attendance a ON a.student_id = s.id AND a.date = ?
-      WHERE s.current_class_id = ? AND s.status = 'ACTIVE'
+      WHERE ${IN_GROUP} AND s.status = 'ACTIVE'
       ORDER BY s.last_name_ar ASC, s.first_name_ar ASC
     `,
-      [date, classId],
+      [date, classId, classId],
     );
 
     res.json({ success: true, data: students });

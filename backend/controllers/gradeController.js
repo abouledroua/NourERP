@@ -1,4 +1,5 @@
 import { query, executeTransaction } from '../config/db.js';
+import { IN_GROUP } from '../services/groupMembership.js';
 
 export async function getClassGradeMatrix(req, res) {
   const { classId, subjectId, termId } = req.query;
@@ -12,9 +13,9 @@ export async function getClassGradeMatrix(req, res) {
     const students = await query(`
       SELECT s.id, s.matricule, s.first_name_ar, s.last_name_ar
       FROM students s
-      WHERE s.current_class_id = ? AND s.status = 'ACTIVE'
+      WHERE ${IN_GROUP} AND s.status = 'ACTIVE'
       ORDER BY s.last_name_ar ASC, s.first_name_ar ASC
-    `, [classId]);
+    `, [classId, classId]);
 
     // 2. Get grades for specified subject (or all if subjectId not given)
     let gradeSql = `
@@ -90,7 +91,7 @@ export async function computeClassReportCards(req, res) {
   }
 
   try {
-    const students = await query(`SELECT id FROM students WHERE current_class_id = ? AND status = 'ACTIVE'`, [classId]);
+    const students = await query(`SELECT s.id FROM students s WHERE ${IN_GROUP} AND s.status = 'ACTIVE'`, [classId, classId]);
     const computed = [];
 
     for (const st of students) {

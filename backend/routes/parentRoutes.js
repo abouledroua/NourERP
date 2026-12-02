@@ -1,15 +1,17 @@
 import { Router } from "express";
 import * as parentLoginController from "../controllers/parentController.js";
-import { authenticateToken } from "../middlewares/auth.js";
+import { authenticateToken, requirePermission } from "../middlewares/auth.js";
 
 const router = Router();
 
-// Public login flow for parents
+// Staff tool (student forms): find a guardian by national ID
 router.get(
   "/lookup",
   authenticateToken,
+  requirePermission("students.create", "students.edit", "guardians.view"),
   parentLoginController.lookupParentByNin,
 );
+// Public: parent login
 router.post("/login", parentLoginController.parentLogin);
 
 // Protected routes for authenticated parent

@@ -16,7 +16,7 @@ export function streamUserEvents(req, res) {
   try {
     user = jwt.verify(String(token || ''), JWT_SECRET);
   } catch {
-    return res.status(401).json({ success: false, message: 'Invalid or expired session' });
+    return res.status(401).json({ success: false, message: 'جلسة العمل غير صالحة أو منتهية / Invalid or expired session' });
   }
 
   res.writeHead(200, {

@@ -8,6 +8,7 @@ import Modal from '../components/Modal';
 import { formatTime } from '../utils/formatters';
 import TimeInput from '../components/TimeInput';
 import CustomSelect from '../components/CustomSelect';
+import DayScheduleView from '../components/DayScheduleView';
 
 const DAY_KEYS = [
   { id: 0, key: 'day_sunday' },
@@ -30,7 +31,7 @@ export default function Timetable() {
     name: t(`timetable.${d.key}`)
   }));
 
-  const [viewMode, setViewMode] = useState('class'); // 'class' | 'teacher'
+  const [viewMode, setViewMode] = useState('day'); // 'day' (default) | 'class' | 'teacher'
   const [classes, setClasses] = useState([]);
   // Group names repeat across academic years: show the year (and archived/stopped status) to tell them apart
   const classLabel = (c) => {
@@ -94,7 +95,7 @@ export default function Timetable() {
   };
 
   const fetchTimetable = async () => {
-    if (!selectedId) return;
+    if (!selectedId || viewMode === 'day') return;
     try {
       const param = viewMode === 'class' ? `classId=${selectedId}` : `teacherId=${selectedId}`;
       const res = await api.get(`/timetable?${param}`);
@@ -185,6 +186,14 @@ export default function Timetable() {
             >
               {t('timetable.by_teacher')}
             </button>
+            <button
+              onClick={() => setViewMode('day')}
+              className={`px-3 py-1.5 rounded-xl transition-all ${
+                viewMode === 'day' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+              }`}
+            >
+              {t('timetable.by_day')}
+            </button>
           </div>
 
           {can('timetable.edit') && (
@@ -207,6 +216,9 @@ export default function Timetable() {
         </div>
       </div>
 
+      {viewMode === 'day' && <DayScheduleView rooms={rooms} />}
+
+      {viewMode !== 'day' && (<>
       {/* Target Selector */}
       <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-xs flex items-center gap-3">
         <span className="text-xs font-bold text-slate-700">
@@ -284,6 +296,8 @@ export default function Timetable() {
           );
         })}
       </div>
+
+      </>)}
 
       {/* Modal Add Slot */}
       <Modal

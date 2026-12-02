@@ -1,4 +1,5 @@
 import React, { useState, Children, isValidElement, useMemo, useRef, useEffect } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 
 // Option labels may be JSX like {first} {last}: flatten them to plain text for searching.
 const labelText = (label) => {
@@ -11,6 +12,7 @@ const normalizeText = (s) => String(s).toLowerCase().normalize('NFD').replace(/[
 
 const CustomSelect = ({ value, onChange, children, className, disabled, options: propOptions, placeholder: propPlaceholder, searchable }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const { t } = useLanguage();
   const [searchTerm, setSearchTerm] = useState('');
   const wrapperRef = useRef(null);
   const inputRef = useRef(null);
@@ -107,7 +109,7 @@ const CustomSelect = ({ value, onChange, children, className, disabled, options:
                 ref={inputRef}
                 type="text"
                 className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                placeholder="بحث / Search..."
+                placeholder={t('common.search_placeholder')}
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
                 onKeyDown={onSearchKeyDown}
@@ -130,7 +132,7 @@ const CustomSelect = ({ value, onChange, children, className, disabled, options:
                 </div>
               ))
             ) : (
-              <div className="px-4 py-3 text-center text-xs text-slate-400">لا توجد نتائج / No results</div>
+              <div className="px-4 py-3 text-center text-xs text-slate-400">{t('common.no_results')}</div>
             )}
           </div>
         </div>

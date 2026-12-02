@@ -167,7 +167,7 @@ export default function Login() {
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 hover:text-emerald-300 text-xs font-bold transition-all shadow-sm"
             >
               <HeartHandshake className="w-4 h-4" />
-              <span>{t('parent_portal.parent_portal_link', 'فضاء الأولياء')} (تسجيل دخول الأولياء)</span>
+              <span>{t('parent_portal.parent_portal_link', 'فضاء الأولياء')}</span>
             </Link>
           </div>
         </div>

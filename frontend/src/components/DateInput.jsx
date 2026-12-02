@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import { Calendar } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 /**
  * DateInput Component
@@ -19,6 +20,7 @@ const DateInput = forwardRef(({
   onFocus,
   ...props
 }, ref) => {
+  const { t } = useLanguage();
   const inputRef = useRef(null);
   const hiddenPickerRef = useRef(null);
   useImperativeHandle(ref, () => inputRef.current);
@@ -188,7 +190,7 @@ const DateInput = forwardRef(({
             type="button"
             tabIndex={-1}
             onClick={openCalendar}
-            title="اختيار من التقويم / Choisir depuis le calendrier"
+            title={t('pickers.choose_date')}
             className="p-1 rounded-lg text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
           >
             <Calendar size={15} />
@@ -209,7 +211,7 @@ const DateInput = forwardRef(({
 
       {!isValid && (
         <span className="text-[10px] text-rose-500 font-medium mt-0.5 block">
-          صيغة التاريخ يجب أن تكون: يوم/شهر/سنة (JJ/MM/AAAA)
+          {t('pickers.date_format_error')}
         </span>
       )}
     </div>

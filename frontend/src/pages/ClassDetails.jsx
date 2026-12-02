@@ -21,13 +21,27 @@ const createDefaultDaySchedule = () => Object.fromEntries(
   DAY_OPTIONS.map((day) => [
     day,
     {
-      enabled: day !== 5,
+      enabled: false,
       start: '08:00',
       end: '09:00',
       room: ''
     }
   ])
 );
+
+
+// The group's days/hours are saved in the timetable as structured rows
+const toScheduleArray = (scheduleMap) => Object.entries(scheduleMap)
+  .filter(([, c]) => c?.enabled && c?.start && c?.end)
+  .map(([day, c]) => ({ day: Number(day), start: c.start, end: c.end, room: (c.room || '').trim() }));
+
+const fromScheduleArray = (rows) => {
+  const map = Object.fromEntries(DAY_OPTIONS.map((day) => [day, { enabled: false, start: '08:00', end: '09:00', room: '' }]));
+  (rows || []).forEach((r) => {
+    if (map[r.day] !== undefined) map[r.day] = { enabled: true, start: r.start, end: r.end, room: r.room || '' };
+  });
+  return map;
+};
 
 const parseScheduleInfo = (scheduleText, t) => {
   const parsed = Object.fromEntries(
@@ -149,7 +163,7 @@ export default function ClassDetails() {
       const infoRes = await api.get(`/classes/${id}`);
       if (infoRes.success) {
         setClassInfo(infoRes.data);
-        setDaySchedule(parseScheduleInfo(infoRes.data.schedule_info || '', t));
+        setDaySchedule(infoRes.data.schedule?.length ? fromScheduleArray(infoRes.data.schedule) : parseScheduleInfo(infoRes.data.schedule_info || '', t));
       } else {
         toast.error(infoRes.message || t('toast.fetch_failed'));
         navigate('/classes');
@@ -291,7 +305,7 @@ export default function ClassDetails() {
 
   const handleOpenEdit = () => {
     if (classInfo) {
-      setDaySchedule(parseScheduleInfo(classInfo.schedule_info || '', t));
+      setDaySchedule(classInfo.schedule?.length ? fromScheduleArray(classInfo.schedule) : parseScheduleInfo(classInfo.schedule_info || '', t));
       setEditForm({
         name: classInfo.name,
         academic_track_id: classInfo.academic_track_id,
@@ -343,7 +357,8 @@ export default function ClassDetails() {
 
       const res = await api.put(`/classes/${id}`, {
         ...editForm,
-        schedule_info: serializeDaySchedule(daySchedule, t)
+        schedule_info: serializeDaySchedule(daySchedule, t),
+        schedule: toScheduleArray(daySchedule)
       });
       if (res.success) {
         toast.success(res.message || t('toast.class_updated', 'Class updated successfully'));
@@ -407,7 +422,13 @@ export default function ClassDetails() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <button
-            onClick={() => navigate('/classes')}
+            onClick={() => {
+              // back to the previous screen (student file, timetable, list...);
+              // the group list only when there is no in-app history (opened directly)
+              if (window.history.state?.idx > 0) navigate(-1);
+              else navigate('/classes');
+            }}
+            title={t('common.back', 'رجوع')}
             className="p-2 hover:bg-slate-100 rounded-full transition-colors"
           >
             <ArrowRight className={`w-5 h-5 text-slate-600 ${language === 'ar' ? 'rotate-180' : ''}`} />

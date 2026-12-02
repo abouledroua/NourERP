@@ -427,7 +427,7 @@ export async function createStudent(req, res) {
     if (existing.length > 0) {
       return res.status(409).json({
         success: false,
-        message: `يوجد تلميذ مسجل مسبقاً بنفس الاسم وتاريخ الميلاد (رقم القيد: ${existing[0].matricule})`,
+        message: `يوجد تلميذ مسجل مسبقاً بنفس الاسم وتاريخ الميلاد (رقم القيد: ${existing[0].matricule}) / A student with the same name and date of birth already exists (ID: ${existing[0].matricule})`,
       });
     }
 

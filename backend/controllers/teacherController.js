@@ -1,5 +1,6 @@
 import { query, executeTransaction } from '../config/db.js';
 import { logAudit } from '../middlewares/deviceGuard.js';
+import { nextDocumentNumber } from '../services/numberingService.js';
 
 export async function listTeachers(req, res) {
   const { status, search } = req.query;
@@ -204,8 +205,7 @@ export async function payTeacher(req, res) {
 
       if (account_id) {
         const year = new Date(date).getFullYear() || new Date().getFullYear();
-        const [[countRow]] = await conn.query('SELECT COUNT(id) AS count FROM cash_transactions FOR UPDATE');
-        const voucher_number = `CSH-${year}-${(Number(countRow.count) + 1).toString().padStart(4, '0')}`;
+        const voucher_number = await nextDocumentNumber('CSH', year, conn);
         const description = `Teacher Payment: ${teacher.first_name} ${teacher.last_name}${notes ? ' - ' + notes : ''}`;
 
         await conn.query(

@@ -299,12 +299,12 @@ export async function getChildDetails(req, res) {
     }
 
     const tuitionPayments = await query(
-      `SELECT p.id, p.receipt_number, p.amount_due, p.discount_type, p.discount_value, p.amount_paid, p.remaining_debt, p.superseded_by, p.debt_excluded, p.payment_date, p.payment_method, p.status, p.covered_months, p.notes, ft.name_ar AS fee_type_name_ar, ft.name_fr AS fee_type_name_fr FROM payments p JOIN fee_types ft ON p.fee_type_id = ft.id WHERE p.student_id = ? ORDER BY p.payment_date DESC, p.id DESC`,
+      `SELECT p.id, p.receipt_number, p.amount_due, p.discount_type, p.discount_value, p.amount_paid, p.remaining_debt, p.superseded_by, p.debt_excluded, p.payment_date, p.payment_method, p.status, p.covered_months, p.notes, ft.name_ar AS fee_type_name_ar, ft.name_fr AS fee_type_name_fr FROM payments p JOIN fee_types ft ON p.fee_type_id = ft.id WHERE p.student_id = ? AND p.voided_at IS NULL ORDER BY p.payment_date DESC, p.id DESC`,
       [studentId],
     );
 
     const storePurchases = await query(
-      `SELECT ps.id, ps.invoice_number, ps.total_amount, ps.discount_amount, ps.paid_amount, ps.remaining_debt, ps.payment_status, ps.notes, ps.created_at FROM product_sales ps WHERE ps.student_id = ? ORDER BY ps.created_at DESC`,
+      `SELECT ps.id, ps.invoice_number, ps.total_amount, ps.discount_amount, ps.paid_amount, ps.remaining_debt, ps.payment_status, ps.notes, ps.created_at FROM product_sales ps WHERE ps.student_id = ? AND ps.voided_at IS NULL ORDER BY ps.created_at DESC`,
       [studentId],
     );
 

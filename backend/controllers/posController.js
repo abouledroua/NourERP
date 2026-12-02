@@ -1,5 +1,6 @@
 import { query, executeTransaction } from '../config/db.js';
 import { logAudit } from '../middlewares/deviceGuard.js';
+import { nextDocumentNumber } from '../services/numberingService.js';
 
 export async function listProducts(req, res) {
   const { category, trackId, search, lowStock } = req.query;
@@ -114,9 +115,7 @@ export async function createPOSSale(req, res) {
       }
 
       // 2. Generate invoice number
-      const year = new Date().getFullYear();
-      const [countRows] = await conn.query('SELECT COUNT(id) AS count FROM product_sales');
-      const invoice_number = `POS-${year}-${(countRows[0].count + 1).toString().padStart(4, '0')}`;
+      const invoice_number = await nextDocumentNumber('POS', new Date().getFullYear(), conn);
 
       // 3. Insert into product_sales
       const [saleRes] = await conn.query(`
@@ -184,6 +183,9 @@ export async function settleStoreDebt(req, res) {
       if (!sale) {
         throw new Error('فاتورة المبيعات غير موجودة / Sale invoice not found');
       }
+      if (sale.voided_at) {
+        throw new Error('الفاتورة ملغاة / This invoice has been voided');
+      }
 
       const currentDebt = Number(sale.remaining_debt);
       const payment = Math.min(currentDebt, Number(payment_amount));
@@ -192,9 +194,7 @@ export async function settleStoreDebt(req, res) {
       const newStatus = newDebt === 0 ? 'PAID' : 'PARTIAL';
 
       // Generate settlement receipt number
-      const year = new Date().getFullYear();
-      const [stlCountRows] = await conn.query('SELECT COUNT(id) AS count FROM product_sale_payments');
-      const receipt_number = `STL-${year}-${(stlCountRows[0].count + 1).toString().padStart(4, '0')}`;
+      const receipt_number = await nextDocumentNumber('STL', new Date().getFullYear(), conn);
 
       // Insert into product_sale_payments
       await conn.query(`
@@ -240,7 +240,7 @@ export async function listPOSSales(req, res) {
       FROM product_sales ps
       LEFT JOIN students s ON ps.student_id = s.id
       LEFT JOIN users u ON ps.cashier_id = u.id
-      WHERE 1=1
+      WHERE ps.voided_at IS NULL
     `;
     const params = [];
     if (student_id) {

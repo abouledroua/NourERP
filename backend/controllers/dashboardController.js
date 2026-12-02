@@ -68,7 +68,7 @@ export async function getDashboardData(req, res) {
         DATE_FORMAT(payment_date, '%Y-%m') AS month,
         SUM(amount_paid) AS total_collected
       FROM payments
-      WHERE payment_date >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
+      WHERE payment_date >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH) AND voided_at IS NULL
       GROUP BY DATE_FORMAT(payment_date, '%Y-%m')
       ORDER BY month ASC
     `);

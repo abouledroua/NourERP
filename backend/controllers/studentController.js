@@ -3,6 +3,7 @@ import { query, executeTransaction } from "../config/db.js";
 import { logAudit } from "../middlewares/deviceGuard.js";
 import { exportToExcel } from "../services/excelService.js";
 import { studentDebtSql, recalculateAllDebts } from "../services/debtService.js";
+import { nextDocumentNumber } from "../services/numberingService.js";
 
 function normalizeGuardianNin(nin) {
   if (!nin) return "";
@@ -331,7 +332,7 @@ export async function getStudentDossier(req, res) {
       SELECT p.*, ft.name_ar AS fee_name_ar
       FROM payments p
       JOIN fee_types ft ON p.fee_type_id = ft.id
-      WHERE p.student_id = ?
+      WHERE p.student_id = ? AND p.voided_at IS NULL
       ORDER BY p.payment_date DESC
     `,
       [id],
@@ -341,7 +342,7 @@ export async function getStudentDossier(req, res) {
       `
       SELECT ps.*
       FROM product_sales ps
-      WHERE ps.student_id = ?
+      WHERE ps.student_id = ? AND ps.voided_at IS NULL
       ORDER BY ps.created_at DESC
     `,
       [id],
@@ -469,14 +470,9 @@ export async function createStudent(req, res) {
       }
     }
 
-    // Sequence specific to the group (Track)
-    const [maxRow] = await query(
-      "SELECT COUNT(*) AS total FROM students WHERE academic_track_id = ?",
-      [academic_track_id],
-    );
-    const nextNum = (maxRow.total + 1).toString().padStart(4, "0");
-
-    const matricule = `${trackShort}-${year}-${nextNum}`;
+    // One counter per prefix + year (several tracks can share a prefix, e.g.
+    // TRK-1 / TRK-10 -> "TRK"), so codes never repeat, even after a deletion.
+    const matricule = await nextDocumentNumber(trackShort, year, null, ["students", "matricule"]);
 
     const result = await query(
       `

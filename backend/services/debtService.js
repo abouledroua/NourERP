@@ -15,14 +15,29 @@ export const PLACEHOLDER_AMOUNT = 99999999; // DECIMAL(10,2) max ~ 99 999 999.99
 // SQL condition for receipts that count as debt (alias = payments table alias)
 export const openTuitionCondition = (alias = '') => {
   const p = alias ? `${alias}.` : '';
-  return `${p}superseded_by IS NULL AND ${p}debt_excluded = 0`;
+  return `${p}superseded_by IS NULL AND ${p}debt_excluded = 0 AND ${p}voided_at IS NULL`;
 };
 
 // SQL expression: current total debt of student `studentRef` (e.g. "s.id")
 export const studentDebtSql = (studentRef = 's.id') => `(
   IFNULL((SELECT SUM(pd.remaining_debt) FROM payments pd WHERE pd.student_id = ${studentRef} AND ${openTuitionCondition('pd')}), 0) +
-  IFNULL((SELECT SUM(sd.remaining_debt) FROM product_sales sd WHERE sd.student_id = ${studentRef}), 0)
+  IFNULL((SELECT SUM(sd.remaining_debt) FROM product_sales sd WHERE sd.student_id = ${studentRef} AND sd.voided_at IS NULL), 0)
 )`;
+
+// Voided receipts/invoices are kept (for the audit trail and so numbers are never reused)
+export async function ensureVoidColumns() {
+  for (const table of ['payments', 'product_sales']) {
+    const cols = await query(`SHOW COLUMNS FROM ${table} WHERE Field = 'voided_at'`);
+    if (cols.length === 0) {
+      await query(`ALTER TABLE ${table}
+        ADD COLUMN voided_at DATETIME NULL,
+        ADD COLUMN voided_by INT NULL,
+        ADD COLUMN void_reason VARCHAR(255) NULL,
+        ADD INDEX idx_${table}_voided (voided_at)`);
+      console.log(`[STARTUP-CHECK] Added void columns to '${table}'.`);
+    }
+  }
+}
 
 export async function ensureDebtColumns() {
   const cols = await query("SHOW COLUMNS FROM payments WHERE Field IN ('superseded_by', 'debt_excluded')");
@@ -91,7 +106,7 @@ async function applyFlags(rows, { supersededBy, excluded }) {
 
 const loadRows = (studentIds) => query(
   `SELECT id, student_id, fee_type_id, amount_due, amount_paid, remaining_debt, payment_date
-   FROM payments ${studentIds ? `WHERE student_id IN (${studentIds.map(() => '?').join(',')})` : ''}
+   FROM payments WHERE voided_at IS NULL ${studentIds ? `AND student_id IN (${studentIds.map(() => '?').join(',')})` : ''}
    ORDER BY student_id, fee_type_id, payment_date, id`,
   studentIds || []
 );
@@ -116,7 +131,7 @@ export async function recalculateAllDebts() {
     `SELECT p.id, p.receipt_number, p.student_id, p.amount_due, p.amount_paid, p.remaining_debt, p.payment_date,
             s.matricule, s.first_name_ar, s.last_name_ar, s.first_name_en, s.last_name_en
      FROM payments p JOIN students s ON s.id = p.student_id
-     WHERE p.debt_excluded = 1 ORDER BY p.student_id, p.payment_date, p.id`
+     WHERE p.debt_excluded = 1 AND p.voided_at IS NULL ORDER BY p.student_id, p.payment_date, p.id`
   );
 
   return {

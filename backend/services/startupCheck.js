@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { query } from "../config/db.js";
-import { ensureDebtColumns } from "./debtService.js";
+import { ensureDebtColumns, ensureVoidColumns } from "./debtService.js";
+import { ensureSequenceTable } from "./numberingService.js";
 
 /**
  * Ensures system baseline integrity:
@@ -148,6 +149,8 @@ export async function checkAndInitializeDefaults() {
     // 7. Debt tracking columns on payments (installment chains / excluded receipts)
     try {
       await ensureDebtColumns();
+      await ensureVoidColumns();
+      await ensureSequenceTable();
     } catch (colErr) {
       console.error("[STARTUP-CHECK] Error checking payments debt columns:", colErr.message);
     }

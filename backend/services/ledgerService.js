@@ -34,7 +34,7 @@ export async function getConsolidatedLedger({ type, studentId, search, startDate
     LEFT JOIN classes c ON s.current_class_id = c.id
     JOIN fee_types ft ON p.fee_type_id = ft.id
     LEFT JOIN users u ON p.cashier_id = u.id
-    WHERE 1=1
+    WHERE p.voided_at IS NULL
   `;
 
   // 2. Store Sales query
@@ -66,7 +66,7 @@ export async function getConsolidatedLedger({ type, studentId, search, startDate
     LEFT JOIN students s ON ps.student_id = s.id
     LEFT JOIN classes c ON s.current_class_id = c.id
     LEFT JOIN users u ON ps.cashier_id = u.id
-    WHERE 1=1
+    WHERE ps.voided_at IS NULL
   `;
 
   // Combine queries according to category filter
@@ -143,9 +143,9 @@ export async function getFinancialKPIs({ startDate, endDate } = {}) {
   // 1. Tuition stats
   const [tuitionStats] = await query(`
     SELECT 
-      IFNULL(SUM(amount_paid), 0) AS total_tuition_paid,
-      IFNULL(SUM(CASE WHEN superseded_by IS NULL AND debt_excluded = 0 THEN remaining_debt ELSE 0 END), 0) AS total_tuition_debt,
-      COUNT(id) AS total_tuition_receipts
+      IFNULL(SUM(CASE WHEN voided_at IS NULL THEN amount_paid ELSE 0 END), 0) AS total_tuition_paid,
+      IFNULL(SUM(CASE WHEN superseded_by IS NULL AND debt_excluded = 0 AND voided_at IS NULL THEN remaining_debt ELSE 0 END), 0) AS total_tuition_debt,
+      COUNT(CASE WHEN voided_at IS NULL THEN id END) AS total_tuition_receipts
     FROM payments
     ${tuitionDate.where}
   `, tuitionDate.params);
@@ -153,9 +153,9 @@ export async function getFinancialKPIs({ startDate, endDate } = {}) {
   // 2. Store POS stats
   const [storeStats] = await query(`
     SELECT 
-      IFNULL(SUM(paid_amount), 0) AS total_store_paid,
-      IFNULL(SUM(remaining_debt), 0) AS total_store_debt,
-      COUNT(id) AS total_store_invoices
+      IFNULL(SUM(CASE WHEN voided_at IS NULL THEN paid_amount ELSE 0 END), 0) AS total_store_paid,
+      IFNULL(SUM(CASE WHEN voided_at IS NULL THEN remaining_debt ELSE 0 END), 0) AS total_store_debt,
+      COUNT(CASE WHEN voided_at IS NULL THEN id END) AS total_store_invoices
     FROM product_sales
     ${storeDate.where}
   `, storeDate.params);

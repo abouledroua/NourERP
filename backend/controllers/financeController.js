@@ -5,6 +5,7 @@ import {
 } from "../services/ledgerService.js";
 import { logAudit } from "../middlewares/deviceGuard.js";
 import { relinkStudents } from "../services/debtService.js";
+import { nextDocumentNumber } from "../services/numberingService.js";
 
 export async function getLedgerFeed(req, res) {
   try {
@@ -74,9 +75,7 @@ export async function createTuitionPayment(req, res) {
   }
 
   try {
-    const year = new Date().getFullYear();
-    const [countRow] = await query("SELECT COUNT(id) AS count FROM payments");
-    const receipt_number = `REC-${year}-${(countRow.count + 1).toString().padStart(4, "0")}`;
+    const receipt_number = await nextDocumentNumber("REC");
 
     // Calculate discount amount
     let effectiveDiscount = 0;
@@ -193,57 +192,44 @@ export async function getSingleReceipt(req, res) {
 
 export async function voidTransaction(req, res) {
   const { category, id } = req.params;
-  const { reason } = req.body;
+  const { reason } = req.body || {};
+  const by = req.user?.id || null;
+  const why = reason ? String(reason).slice(0, 255) : null;
 
   try {
+    // Voided documents are kept (marked voided), never deleted: the audit trail
+    // stays complete and their numbers are never handed out again.
     if (category === "TUITION") {
-      const [voided] = await query("SELECT student_id FROM payments WHERE id = ?", [id]);
-      await query("DELETE FROM payments WHERE id = ?", [id]);
-      if (voided) await relinkStudents([voided.student_id]);
+      const [row] = await query("SELECT student_id, voided_at FROM payments WHERE id = ?", [id]);
+      if (!row) return res.status(404).json({ success: false, message: "الوصل غير موجود / Receipt not found" });
+      if (row.voided_at) return res.status(400).json({ success: false, message: "الوصل ملغى مسبقاً / Receipt already voided" });
+      await query("UPDATE payments SET voided_at = NOW(), voided_by = ?, void_reason = ? WHERE id = ?", [by, why, id]);
+      await relinkStudents([row.student_id]);
     } else if (category === "STORE_POS") {
-      await executeTransaction(async (conn) => {
+      const outcome = await executeTransaction(async (conn) => {
+        const [[sale]] = await conn.query("SELECT id, voided_at FROM product_sales WHERE id = ? FOR UPDATE", [id]);
+        if (!sale) return "MISSING";
+        if (sale.voided_at) return "ALREADY";
         // Return products to inventory
-        const items = await conn.query(
-          "SELECT product_id, quantity FROM product_sale_items WHERE sale_id = ?",
-          [id],
-        );
-        for (const it of items[0]) {
-          await conn.query(
-            "UPDATE products SET stock_quantity = stock_quantity + ? WHERE id = ?",
-            [it.quantity, it.product_id],
-          );
+        const [items] = await conn.query("SELECT product_id, quantity FROM product_sale_items WHERE sale_id = ?", [id]);
+        for (const it of items) {
+          await conn.query("UPDATE products SET stock_quantity = stock_quantity + ? WHERE id = ?", [it.quantity, it.product_id]);
         }
-        await conn.query("DELETE FROM product_sales WHERE id = ?", [id]);
+        await conn.query("UPDATE product_sales SET voided_at = NOW(), voided_by = ?, void_reason = ? WHERE id = ?", [by, why, id]);
+        return "OK";
       });
+      if (outcome === "MISSING") return res.status(404).json({ success: false, message: "الفاتورة غير موجودة / Invoice not found" });
+      if (outcome === "ALREADY") return res.status(400).json({ success: false, message: "الفاتورة ملغاة مسبقاً / Invoice already voided" });
     } else {
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message: "صنف المعاملة غير صالح / Invalid transaction category",
-        });
+      return res.status(400).json({ success: false, message: "صنف المعاملة غير صالح / Invalid transaction category" });
     }
 
-    await logAudit(
-      req.user?.id,
-      req.deviceId,
-      req.workstationName,
-      "VOID_PAYMENT",
-      category,
-      id,
-      { reason },
-      req.ip,
-    );
-    res.json({
-      success: true,
-      message:
-        "تم إلغاء/إبطال المعاملة بنجاح واسترجاع المخزون إذا وجد / Transaction voided",
-    });
+    await logAudit(by, req.deviceId, req.workstationName, "VOID_PAYMENT", category, id, { reason: why }, req.ip);
+    res.json({ success: true, message: "تم إلغاء/إبطال المعاملة بنجاح واسترجاع المخزون إذا وجد / Transaction voided" });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
 }
-
 export async function listFeeTypes(req, res) {
   try {
     const types = await query(
@@ -303,11 +289,7 @@ export async function createCashTransaction(req, res) {
   }
 
   try {
-    const year = new Date().getFullYear();
-    const [countRow] = await query(
-      "SELECT COUNT(id) AS count FROM cash_transactions",
-    );
-    const voucher_number = `CSH-${year}-${(countRow.count + 1).toString().padStart(4, "0")}`;
+    const voucher_number = await nextDocumentNumber("CSH");
 
     const result = await query(
       `

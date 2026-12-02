@@ -378,6 +378,9 @@ CREATE TABLE IF NOT EXISTS payments (
     remaining_debt DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     superseded_by INT NULL, -- id of the later installment that continued this receipt
     debt_excluded TINYINT(1) NOT NULL DEFAULT 0, -- placeholder amount, not counted as debt
+    voided_at DATETIME NULL, -- voided receipts are kept, never deleted
+    voided_by INT NULL,
+    void_reason VARCHAR(255) NULL,
     payment_date DATE NOT NULL,
     payment_method ENUM('CASH', 'BANK_TRANSFER', 'CHEQUE', 'CARD') DEFAULT 'CASH',
     status ENUM('PAID', 'PARTIAL', 'EXEMPTED') DEFAULT 'PAID',
@@ -422,6 +425,9 @@ CREATE TABLE IF NOT EXISTS product_sales (
     paid_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     remaining_debt DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     payment_status ENUM('PAID', 'PARTIAL', 'UNPAID') DEFAULT 'PAID',
+    voided_at DATETIME NULL,
+    voided_by INT NULL,
+    void_reason VARCHAR(255) NULL,
     cashier_id INT NULL,
     notes VARCHAR(255) NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -531,4 +537,13 @@ CREATE TABLE IF NOT EXISTS teacher_payments (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE CASCADE,
     FOREIGN KEY (account_id) REFERENCES financial_accounts(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Per-prefix, per-year counters for receipt / voucher / invoice numbers
+CREATE TABLE IF NOT EXISTS document_sequences (
+    prefix VARCHAR(10) NOT NULL,
+    year INT NOT NULL,
+    last_value INT NOT NULL DEFAULT 0,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (prefix, year)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

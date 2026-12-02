@@ -4,10 +4,11 @@ import { query } from '../config/db.js';
 import { logAudit, cleanIp, generateDeviceKey } from '../middlewares/deviceGuard.js';
 import { checkAndInitializeDefaults } from '../services/startupCheck.js';
 import { effectivePermissions, sanitizePermissions, catalogForClient, roleDefaultPermissions } from '../config/permissions.js';
-import { invalidateUserPermissions } from '../middlewares/auth.js';
+import { invalidateUserPermissions, setSessionCookie, clearSessionCookie } from '../middlewares/auth.js';
+import { WEAK_DEFAULT_PASSWORDS } from '../config/secrets.js';
 import { notifyUser } from '../services/liveEvents.js';
+import { JWT_SECRET } from '../config/secrets.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'alnour_secret_key_2026_secure_jwt_token_academic';
 
 export async function login(req, res) {
   const { username, password } = req.body;
@@ -78,10 +79,11 @@ export async function login(req, res) {
     // Log audit
     await logAudit(user.id, deviceExists ? devices[0]?.id : null, workstationName || 'Unregistered Workstation', 'LOGIN', 'users', user.id, { username }, clientIp);
 
+    setSessionCookie(res, token);
     res.json({
       success: true,
       token,
-      user: { ...tokenPayload, permissions: effectivePermissions(user) },
+      user: { ...tokenPayload, permissions: effectivePermissions(user), must_change_password: !!Number(user.must_change_password) },
       deviceExists,
       deviceKey,
       workstationName
@@ -187,12 +189,14 @@ export async function registerDevice(req, res) {
 
 export async function getProfile(req, res) {
   try {
-    const users = await query('SELECT id, username, full_name, email, phone, role, permissions, status, last_login, created_at FROM users WHERE id = ?', [req.user.id]);
+    const users = await query('SELECT id, username, full_name, email, phone, role, permissions, status, must_change_password, last_login, created_at FROM users WHERE id = ?', [req.user.id]);
     if (users.length === 0) {
       return res.status(404).json({ success: false, message: 'المستخدم غير موجود / User not found' });
     }
-    const { permissions, ...profile } = users[0];
-    res.json({ success: true, user: { ...profile, permissions: effectivePermissions(users[0]) } });
+    const { permissions, must_change_password, ...profile } = users[0];
+    const bearer = (req.headers.authorization || '').split(' ')[1];
+    if (bearer) setSessionCookie(res, bearer);
+    res.json({ success: true, user: { ...profile, permissions: effectivePermissions(users[0]), must_change_password: !!Number(must_change_password) } });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -232,8 +236,8 @@ export async function createUser(req, res) {
     const salt = await bcrypt.genSalt(10);
     const hash = await bcrypt.hash(password, salt);
     const result = await query(
-      `INSERT INTO users (username, password_hash, full_name, email, phone, role, permissions, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'ACTIVE')`,
+      `INSERT INTO users (username, password_hash, full_name, email, phone, role, permissions, status, must_change_password)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'ACTIVE', 1)`,
       [username, hash, full_name, email || null, phone || null, role || 'TEACHER', permsToStore(permissions)]
     );
 
@@ -295,6 +299,8 @@ export async function updateUser(req, res) {
       const hash = await bcrypt.hash(password, await bcrypt.genSalt(10));
       cols.push('password_hash = ?');
       vals.push(hash);
+      // a password set by an administrator is temporary
+      if (targetId !== req.user.id) cols.push('must_change_password = 1');
     }
 
     if (cols.length === 0) {
@@ -340,4 +346,37 @@ export async function updateDeviceStatus(req, res) {
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
+}
+
+// POST /auth/change-password  { current_password, new_password }  (the signed-in user)
+export async function changeOwnPassword(req, res) {
+  const { current_password, new_password } = req.body || {};
+  if (!current_password || !new_password) {
+    return res.status(400).json({ success: false, message: 'كلمة المرور الحالية والجديدة مطلوبتان / Current and new password are required' });
+  }
+  if (String(new_password).length < 8) {
+    return res.status(400).json({ success: false, code: 'PASSWORD_TOO_SHORT', message: 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل / Password must be at least 8 characters' });
+  }
+  if (WEAK_DEFAULT_PASSWORDS.includes(String(new_password)) || new_password === current_password) {
+    return res.status(400).json({ success: false, code: 'PASSWORD_REUSED', message: 'اختر كلمة مرور جديدة مختلفة / Choose a different, new password' });
+  }
+  try {
+    const [user] = await query('SELECT id, password_hash FROM users WHERE id = ?', [req.user.id]);
+    if (!user || !(await bcrypt.compare(String(current_password), user.password_hash))) {
+      return res.status(400).json({ success: false, code: 'WRONG_PASSWORD', message: 'كلمة المرور الحالية غير صحيحة / Current password is incorrect' });
+    }
+    const hash = await bcrypt.hash(String(new_password), await bcrypt.genSalt(10));
+    await query('UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?', [hash, user.id]);
+    invalidateUserPermissions(user.id);
+    await logAudit(user.id, req.deviceId, req.workstationName, 'UPDATE', 'users', user.id, { action: 'CHANGE_OWN_PASSWORD' }, req.ip);
+    res.json({ success: true, message: 'تم تغيير كلمة المرور / Password changed' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+}
+
+// POST /auth/logout : clears the photo session cookie
+export function logout(req, res) {
+  clearSessionCookie(res);
+  res.json({ success: true });
 }

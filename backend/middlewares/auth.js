@@ -1,24 +1,82 @@
 import jwt from 'jsonwebtoken';
 import { query } from '../config/db.js';
 import { effectivePermissions } from '../config/permissions.js';
+import { JWT_SECRET } from '../config/secrets.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'alnour_secret_key_2026_secure_jwt_token_academic';
 
-export function authenticateToken(req, res, next) {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+// ---- Session cookie ------------------------------------------------------
+// Same JWT as the Authorization header, in an HttpOnly cookie, so that <img>
+// requests for uploaded photos can be authenticated.
+export const SESSION_COOKIE = 'alnour_session';
 
+export function setSessionCookie(res, token, maxAgeDays = 7) {
+  res.cookie(SESSION_COOKIE, token, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: maxAgeDays * 86400000 });
+}
+
+export function clearSessionCookie(res) {
+  res.clearCookie(SESSION_COOKIE, { path: '/' });
+}
+
+function cookieToken(req) {
+  const raw = req.headers.cookie || '';
+  for (const part of raw.split(';')) {
+    const i = part.indexOf('=');
+    if (i > -1 && part.slice(0, i).trim() === SESSION_COOKIE) return decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return null;
+}
+
+const bearerToken = (req) => {
+  const h = req.headers['authorization'];
+  return h && h.startsWith('Bearer ') ? h.slice(7) : null;
+};
+
+// Requests a user with a forced password change may still make
+const PASSWORD_CHANGE_ALLOWED = ['/api/auth/profile', '/api/auth/change-password', '/api/auth/logout', '/api/auth/events'];
+
+export async function authenticateToken(req, res, next) {
+  const token = bearerToken(req);
   if (!token) {
     return res.status(401).json({ success: false, message: 'مطلوب تسجيل الدخول للوصول / Authentication token required' });
   }
 
-  jwt.verify(token, JWT_SECRET, (err, user) => {
-    if (err) {
-      return res.status(403).json({ success: false, message: 'جلسة العمل غير صالحة أو منتهية / Invalid or expired session' });
+  let user;
+  try {
+    user = jwt.verify(token, JWT_SECRET);
+  } catch {
+    // 401 so the app sends the user back to the login page
+    return res.status(401).json({ success: false, message: 'جلسة العمل غير صالحة أو منتهية / Invalid or expired session' });
+  }
+  req.user = user;
+
+  // Staff accounts: block deactivated users and enforce a pending password change
+  if (user.role !== 'PARENT' && user.id) {
+    try {
+      const access = await loadUserAccess(Number(user.id));
+      if (access.status !== 'ACTIVE') {
+        return res.status(401).json({ success: false, code: 'ACCOUNT_INACTIVE', message: 'الحساب معطل / Account is deactivated' });
+      }
+      const path = req.originalUrl.split('?')[0];
+      if (access.mustChangePassword && !PASSWORD_CHANGE_ALLOWED.includes(path)) {
+        return res.status(403).json({ success: false, code: 'PASSWORD_CHANGE_REQUIRED', message: 'يجب تغيير كلمة المرور أولاً / You must change your password first' });
+      }
+    } catch (err) {
+      return res.status(500).json({ success: false, message: err.message });
     }
-    req.user = user;
+  }
+  next();
+}
+
+// Uploaded files (student / teacher photos): any signed-in staff or parent session
+export function requireUploadAuth(req, res, next) {
+  const token = bearerToken(req) || cookieToken(req);
+  if (!token) return res.status(401).send('Authentication required');
+  try {
+    jwt.verify(token, JWT_SECRET);
     next();
-  });
+  } catch {
+    res.status(401).send('Invalid or expired session');
+  }
 }
 
 // ---- Fine-grained permissions -------------------------------------------
@@ -35,11 +93,11 @@ export function invalidateUserPermissions(userId) {
 async function loadUserAccess(userId) {
   const hit = permCache.get(userId);
   if (hit && Date.now() - hit.at < PERM_CACHE_TTL_MS) return hit;
-  const rows = await query('SELECT id, role, status, permissions FROM users WHERE id = ?', [userId]);
+  const rows = await query('SELECT id, role, status, permissions, must_change_password FROM users WHERE id = ?', [userId]);
   const row = rows[0];
   const entry = row
-    ? { at: Date.now(), status: row.status, role: row.role, perms: new Set(effectivePermissions(row)) }
-    : { at: Date.now(), status: 'MISSING', role: null, perms: new Set() };
+    ? { at: Date.now(), status: row.status, role: row.role, perms: new Set(effectivePermissions(row)), mustChangePassword: !!Number(row.must_change_password) }
+    : { at: Date.now(), status: 'MISSING', role: null, perms: new Set(), mustChangePassword: false };
   permCache.set(userId, entry);
   return entry;
 }

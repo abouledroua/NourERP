@@ -30,12 +30,20 @@ export async function getPool() {
   const host = process.env.DB_HOST || '127.0.0.1';
   const database = process.env.DB_NAME || 'alnour_erp_db';
 
-  // Candidate credentials to try (citrus, env, root)
-  const candidateCreds = [
-    { user: process.env.DB_USER || 'citrus', password: process.env.DB_PASSWORD !== undefined ? process.env.DB_PASSWORD : 'citrus21012013' },
-    { user: 'citrus', password: 'citrus21012013' },
-    { user: 'root', password: '' }
-  ];
+  // Credentials come only from the environment (.env). The password-less 'root'
+  // fallback exists for the local embedded/WampServer engine; it is only tried
+  // against a local host and can be disabled with DB_ALLOW_ROOT_FALLBACK=false.
+  const candidateCreds = [];
+  if (process.env.DB_USER) {
+    candidateCreds.push({ user: process.env.DB_USER, password: process.env.DB_PASSWORD || '' });
+  }
+  const isLocalHost = ['127.0.0.1', 'localhost', '::1'].includes(host);
+  if (isLocalHost && process.env.DB_ALLOW_ROOT_FALLBACK !== 'false' && process.env.DB_USER !== 'root') {
+    candidateCreds.push({ user: 'root', password: '' });
+  }
+  if (candidateCreds.length === 0) {
+    throw new Error('[DB] No database credentials: set DB_USER / DB_PASSWORD in backend/.env');
+  }
 
   // Candidate ports to try (Port 3306 WampServer MySQL first, then 3308 embedded)
   const candidatePorts = [

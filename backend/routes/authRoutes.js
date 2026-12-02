@@ -6,6 +6,8 @@ import {
   createUser, 
   updateUser,
   getPermissionCatalog,
+  changeOwnPassword,
+  logout,
   listDevices, 
   updateDeviceStatus,
   getDeviceIdentity,
@@ -21,6 +23,8 @@ router.get('/device-identity', getDeviceIdentity);
 router.post('/register-device', registerDevice);
 router.get('/profile', authenticateToken, getProfile);
 router.get('/events', streamUserEvents);
+router.post('/change-password', authenticateToken, changeOwnPassword);
+router.post('/logout', logout);
 router.get('/users', authenticateToken, requireSuperAdmin, listUsers);
 router.post('/users', authenticateToken, requireSuperAdmin, createUser);
 router.put('/users/:id', authenticateToken, requireSuperAdmin, updateUser);

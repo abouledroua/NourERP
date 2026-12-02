@@ -1,8 +1,8 @@
 // Server-Sent Events: lets the server push "your access changed" to a signed-in
 // user's open windows so the frontend refreshes permissions immediately.
 import jwt from 'jsonwebtoken';
+import { JWT_SECRET } from '../config/secrets.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'alnour_secret_key_2026_secure_jwt_token_academic';
 const clients = new Map(); // userId -> Set<res>
 
 function send(res, event, data) {

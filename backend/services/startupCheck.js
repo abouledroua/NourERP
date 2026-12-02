@@ -2,10 +2,11 @@ import bcrypt from "bcryptjs";
 import { query } from "../config/db.js";
 import { ensureDebtColumns, ensureVoidColumns } from "./debtService.js";
 import { ensureSequenceTable } from "./numberingService.js";
+import { ensureMustChangeColumn, createInitialAdmin, flagWeakDefaultPasswords } from "./accountSecurity.js";
 
 /**
  * Ensures system baseline integrity:
- * 1. If 'users' table is empty, automatically inserts default super-admin user ('admin' / 'admin123').
+ * 1. If 'users' table is empty, creates the first super-admin with a random password (must be changed at first login).
  * 2. If 'school_settings' table is empty, automatically inserts default empty/initial configuration row(s).
  */
 export async function checkAndInitializeDefaults() {
@@ -14,21 +15,12 @@ export async function checkAndInitializeDefaults() {
     const userCountRows = await query("SELECT COUNT(*) AS count FROM users");
     const userCount = Number(userCountRows[0]?.count || 0);
 
+    await ensureMustChangeColumn();
     if (userCount === 0) {
-      console.log(
-        "[STARTUP-CHECK] 'users' table is empty. Creating default super admin user...",
-      );
-      const salt = await bcrypt.genSalt(10);
-      const adminHash = await bcrypt.hash("admin123", salt);
-      await query(
-        `INSERT INTO users (username, password_hash, full_name, email, role, status)
-         VALUES ('admin', ?, 'الإدارة العامة للنظام', 'admin@alnour-school.edu', 'SUPER_ADMIN', 'ACTIVE')`,
-        [adminHash],
-      );
-      console.log(
-        "[STARTUP-CHECK] Successfully added default admin user (Username: admin | Password: admin123).",
-      );
+      console.log("[STARTUP-CHECK] 'users' table is empty. Creating the first super admin...");
+      await createInitialAdmin();
     }
+    await flagWeakDefaultPasswords();
 
     // 2. Ensure required 'school_settings' rows exist even if the table is not empty
     const defaultEmptySettings = [

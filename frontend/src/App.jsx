@@ -7,6 +7,7 @@ import { UIFeedbackProvider } from './context/UIFeedbackContext';
 
 import Layout from './components/Layout';
 import RequirePermission from './components/RequirePermission';
+import ForcePasswordChange from './components/ForcePasswordChange';
 import RequireAcademicYearModal from './components/RequireAcademicYearModal';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
@@ -42,6 +43,11 @@ function ProtectedRoute({ children }) {
 
   if (!user) {
     return <Navigate to="/login" replace />;
+  }
+
+  // Default or temporary password: nothing else until a new one is chosen
+  if (user.must_change_password) {
+    return <ForcePasswordChange />;
   }
 
   return (

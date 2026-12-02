@@ -1,9 +1,9 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { query } from "../config/db.js";
+import { JWT_SECRET } from "../config/secrets.js";
+import { setSessionCookie } from "../middlewares/auth.js";
 
-const JWT_SECRET =
-  process.env.JWT_SECRET || "alnour_secret_key_2026_secure_jwt_token_academic";
 
 export function normalizePhone(rawPhone) {
   if (!rawPhone) return "";
@@ -145,6 +145,7 @@ export async function parentLogin(req, res) {
     };
 
     const token = jwt.sign(tokenPayload, JWT_SECRET, { expiresIn: "30d" });
+    setSessionCookie(res, token, 30);
 
     return res.json({
       success: true,

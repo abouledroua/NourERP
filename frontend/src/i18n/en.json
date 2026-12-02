@@ -1528,5 +1528,20 @@
     "col_amount_due": "Amount due",
     "col_paid": "Paid",
     "footnote": "New receipts and voids are linked automatically; run this again after importing data."
+  },
+  "force_pw": {
+    "title": "Choose a new password",
+    "subtitle": "{name}, your account uses a default or temporary password. Choose a new one to continue.",
+    "current": "Current password",
+    "new": "New password",
+    "confirm": "Confirm new password",
+    "rule": "At least 8 characters, different from the current one.",
+    "too_short": "The new password must be at least 8 characters.",
+    "mismatch": "The two passwords do not match.",
+    "same": "The new password must be different from the current one.",
+    "submit": "Save",
+    "saving": "Saving…",
+    "logout": "Log out",
+    "done": "Password changed."
   }
 }

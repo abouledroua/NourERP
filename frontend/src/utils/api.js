@@ -120,7 +120,7 @@ export async function apiRequest(endpoint, options = {}) {
   }
 
   const data = await response.json().catch(() => ({}));
-  if (response.status === 403 && data.code === "FORBIDDEN") {
+  if (response.status === 403 && (data.code === "FORBIDDEN" || data.code === "PASSWORD_CHANGE_REQUIRED")) {
     // Permissions may have just changed: let AuthContext refresh them.
     window.dispatchEvent(new Event("alnour:access-denied"));
   }

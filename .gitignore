@@ -22,3 +22,11 @@ build/
 .vscode/
 .idea/
 .DS_Store
+
+# Secrets and data exports: never commit
+token.txt
+*.token
+/alnour_erp_db_dump.sql
+*_dump.sql
+backend/.jwt_secret
+INITIAL_ADMIN_PASSWORD.txt

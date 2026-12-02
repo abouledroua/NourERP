@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import bcrypt from "bcryptjs";
 import { getPool } from "../config/db.js";
 
@@ -31,15 +32,19 @@ export async function seedDatabase() {
   const [existingUsers] = await pool.query('SELECT COUNT(*) as count FROM users');
   if (existingUsers[0].count === 0) {
     const salt = await bcrypt.genSalt(10);
-    const adminHash = await bcrypt.hash('admin123', salt);
-    const cashierHash = await bcrypt.hash('cashier123', salt);
-    const teacherHash = await bcrypt.hash('teacher123', salt);
+    // random passwords (printed once below); each must be changed at first login
+    const seedPw = () => crypto.randomBytes(9).toString('base64url');
+    const adminPw = seedPw(), cashierPw = seedPw(), teacherPw = seedPw();
+    const adminHash = await bcrypt.hash(adminPw, salt);
+    const cashierHash = await bcrypt.hash(cashierPw, salt);
+    const teacherHash = await bcrypt.hash(teacherPw, salt);
+    console.log(`[SEED] admin / ${adminPw}   cashier / ${cashierPw}   teacher / ${teacherPw}`);
 
     await pool.query(
-      `INSERT INTO users (username, password_hash, full_name, email, role, status) VALUES 
-        ('admin', ?, 'الإدارة العامة للنظام', 'admin@alnour-school.edu', 'SUPER_ADMIN', 'ACTIVE'),
-        ('cashier', ?, 'محاسب الخزينة والمالية', 'finance@alnour-school.edu', 'CASHIER', 'ACTIVE'),
-        ('teacher', ?, 'الأستاذ عبد الرحمن بوزيد', 'bouzid@alnour-school.edu', 'TEACHER', 'ACTIVE')`,
+      `INSERT INTO users (username, password_hash, full_name, email, role, status, must_change_password) VALUES 
+        ('admin', ?, 'الإدارة العامة للنظام', 'admin@alnour-school.edu', 'SUPER_ADMIN', 'ACTIVE', 1),
+        ('cashier', ?, 'محاسب الخزينة والمالية', 'finance@alnour-school.edu', 'CASHIER', 'ACTIVE', 1),
+        ('teacher', ?, 'الأستاذ عبد الرحمن بوزيد', 'bouzid@alnour-school.edu', 'TEACHER', 'ACTIVE', 1)`,
       [adminHash, cashierHash, teacherHash]
     );
   }

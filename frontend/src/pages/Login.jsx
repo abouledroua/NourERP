@@ -7,8 +7,8 @@ import DeviceRegistrationModal from '../components/DeviceRegistrationModal';
 import { getWorkstationFingerprint } from '../utils/api';
 
 export default function Login() {
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('admin123');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showDeviceModal, setShowDeviceModal] = useState(false);
@@ -110,7 +110,7 @@ export default function Login() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   className="w-full bg-slate-800/80 border border-slate-700/80 rounded-2xl py-3 px-4 rtl:pr-10 ltr:pl-10 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
-                  placeholder="admin"
+                 
                   required
                 />
               </div>
@@ -159,13 +159,6 @@ export default function Login() {
               )}
             </button>
           </form>
-
-          {/* Demo hint */}
-          {import.meta.env.DEV && (
-            <div className="mt-6 pt-4 border-t border-slate-800 text-center text-[11px] text-slate-500">
-              {t('login.demo_hint')} <span className="text-slate-300 font-mono font-bold">admin</span> / <span className="text-slate-300 font-mono font-bold">admin123</span>
-            </div>
-          )}
 
           {/* Direct Link to Parent Portal */}
           <div className="mt-4 pt-3 border-t border-slate-800/60 text-center">

@@ -11,8 +11,8 @@ async function runMigration() {
   const host = process.env.DB_HOST || '127.0.0.1';
   const port = parseInt(process.env.DB_PORT || '3306', 10);
   const database = process.env.DB_NAME || 'alnour_erp_db';
-  const user = process.env.DB_USER || 'citrus';
-  const password = process.env.DB_PASSWORD !== undefined ? process.env.DB_PASSWORD : 'citrus21012013';
+  const user = process.env.DB_USER || 'root';
+  const password = process.env.DB_PASSWORD || '';
 
   console.log(`Connecting to ${host}:${port} as ${user}...`);
   let connection;

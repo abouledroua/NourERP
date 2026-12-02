@@ -8,6 +8,7 @@ import dotenv from 'dotenv';
 import { initializeDatabase } from './database/initDb.js';
 import { checkAndInitializeDefaults } from './services/startupCheck.js';
 import { deviceGuard } from './middlewares/deviceGuard.js';
+import { requireUploadAuth } from './middlewares/auth.js';
 
 import authRoutes from './routes/authRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
@@ -36,7 +37,18 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // Middleware
-app.use(cors());
+// CORS: only the app itself. Same-origin requests (the built app on this
+// server, other workstations opening http://<server>:5000, Electron) and the
+// Vite dev server are allowed; add more origins with CORS_ORIGINS=a,b.
+const DEV_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173'];
+const EXTRA_ORIGINS = (process.env.CORS_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+app.use(cors((req, callback) => {
+  const origin = req.headers.origin;
+  const host = req.headers.host;
+  const sameOrigin = !origin || (host && (origin === `http://${host}` || origin === `https://${host}`));
+  const allowed = sameOrigin || DEV_ORIGINS.includes(origin) || EXTRA_ORIGINS.includes(origin);
+  callback(null, { origin: allowed ? origin || true : false, credentials: true });
+}));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
@@ -50,8 +62,9 @@ const teachersUploadsDir = path.join(uploadsDir, 'Teachers');
 if (!fs.existsSync(studentsUploadsDir)) fs.mkdirSync(studentsUploadsDir, { recursive: true });
 if (!fs.existsSync(teachersUploadsDir)) fs.mkdirSync(teachersUploadsDir, { recursive: true });
 
-app.use('/Uploads', express.static(uploadsDir));
-app.use('/uploads', express.static(uploadsDir));
+// Photos are personal data: only for signed-in staff / parents (session cookie)
+app.use('/Uploads', requireUploadAuth, express.static(uploadsDir));
+app.use('/uploads', requireUploadAuth, express.static(uploadsDir));
 
 // API Routers
 app.use('/api/auth', authRoutes);

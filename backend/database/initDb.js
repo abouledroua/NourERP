@@ -16,11 +16,15 @@ export async function initializeDatabase() {
   const defaultPort = parseInt(process.env.DB_PORT || '3306', 10);
   const database = process.env.DB_NAME || 'alnour_erp_db';
 
-  const candidateCreds = [
-    { user: process.env.DB_USER || 'citrus', password: process.env.DB_PASSWORD !== undefined ? process.env.DB_PASSWORD : 'citrus21012013' },
-    { user: 'citrus', password: 'citrus21012013' },
-    { user: 'root', password: '' }
-  ];
+  // Credentials only from .env; password-less root only for a local engine (see config/db.js)
+  const candidateCreds = [];
+  if (process.env.DB_USER) {
+    candidateCreds.push({ user: process.env.DB_USER, password: process.env.DB_PASSWORD || '' });
+  }
+  const isLocalHost = ['127.0.0.1', 'localhost', '::1'].includes(host);
+  if (isLocalHost && process.env.DB_ALLOW_ROOT_FALLBACK !== 'false' && process.env.DB_USER !== 'root') {
+    candidateCreds.push({ user: 'root', password: '' });
+  }
 
   const candidatePorts = [defaultPort, 3306, 3308].filter((v, i, a) => a.indexOf(v) === i);
 

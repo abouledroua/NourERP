@@ -108,6 +108,16 @@ export function AuthProvider({ children }) {
     };
   }, [token]);
 
+  // Re-read the profile now (e.g. right after changing the password)
+  const refreshProfile = async () => {
+    const res = await api.get('/auth/profile');
+    if (res.success && res.user) {
+      setUser(res.user);
+      localStorage.setItem('alnour_user', JSON.stringify(res.user));
+    }
+    return res.user;
+  };
+
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
 
   // can('students.create') or can(['finance.view', 'teachers.pay']) => true if ANY is granted.
@@ -120,6 +130,8 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    // clear the photo session cookie on the server (best effort)
+    fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
     setUser(null);
     setToken(null);
     localStorage.removeItem('alnour_token');
@@ -137,6 +149,7 @@ export function AuthProvider({ children }) {
       workstationName: workstationNameState, 
       updateWorkstation,
       can,
+      refreshProfile,
       isSuperAdmin,
       deviceKey: getWorkstationFingerprint() 
     }}>

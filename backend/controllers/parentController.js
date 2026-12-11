@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { query } from "../config/db.js";
+import { groupDebtSql } from "../services/groupBilling.js";
 import { JWT_SECRET } from "../config/secrets.js";
 import { setSessionCookie } from "../middlewares/auth.js";
 
@@ -282,7 +283,7 @@ export async function getChildDetails(req, res) {
     );
 
     const enrolledClasses = await query(
-      `SELECT c.id, c.name, c.grade_level, c.section, c.classroom, CONCAT(tea.first_name, ' ', tea.last_name) AS homeroom_teacher_name FROM student_enrollments se JOIN classes c ON se.class_id = c.id LEFT JOIN teachers tea ON c.homeroom_teacher_id = tea.id WHERE se.student_id = ?`,
+      `SELECT c.id, c.name, c.grade_level, c.section, c.classroom, CONCAT(tea.first_name, ' ', tea.last_name) AS homeroom_teacher_name FROM student_enrollments se JOIN classes c ON se.class_id = c.id LEFT JOIN teachers tea ON c.homeroom_teacher_id = tea.id WHERE se.student_id = ? AND se.enrollment_status NOT IN ('STOPPED', 'TRANSFERRED')`,
       [studentId],
     );
 
@@ -309,7 +310,7 @@ export async function getChildDetails(req, res) {
       [studentId],
     );
 
-    const tuitionDebt = tuitionPayments.reduce(
+    let tuitionDebt = tuitionPayments.reduce(
       (acc, p) => acc + (p.superseded_by == null && !Number(p.debt_excluded) ? Number(p.remaining_debt || 0) : 0),
       0,
     );
@@ -317,6 +318,8 @@ export async function getChildDetails(req, res) {
       (acc, s) => acc + Number(s.remaining_debt || 0),
       0,
     );
+    const [groupDebtRow] = await query(`SELECT ${groupDebtSql("?")} AS d`, [studentId]);
+    tuitionDebt += Number(groupDebtRow?.d || 0);
     const totalRemainingDebt = tuitionDebt + storeDebt;
     const totalTuitionPaid = tuitionPayments.reduce(
       (acc, p) => acc + Number(p.amount_paid || 0),
@@ -422,7 +425,7 @@ export async function getParentAnnouncements(req, res) {
 
     if (studentIds.length > 0) {
       const enrollClassRows = await query(
-        `SELECT DISTINCT class_id FROM student_enrollments WHERE student_id IN (${studentIds.map(() => "?").join(",")})`,
+        `SELECT DISTINCT class_id FROM student_enrollments WHERE enrollment_status NOT IN ('STOPPED', 'TRANSFERRED') AND student_id IN (${studentIds.map(() => "?").join(",")})`,
         studentIds,
       );
       enrollClassRows.forEach((r) => {

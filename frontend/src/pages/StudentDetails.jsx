@@ -44,6 +44,9 @@ import ArabicInput from '../components/ArabicInput';
 import DateInput from '../components/DateInput';
 import CustomSelect from '../components/CustomSelect';
 import AmountInput from '../components/AmountInput';
+import MemberLeaveModal from '../components/groups/MemberLeaveModal';
+import GroupPaymentModal from '../components/groups/GroupPaymentModal';
+import StudentGroupHistory from '../components/groups/StudentGroupHistory';
 
 export default function StudentDetails() {
   const { id } = useParams();
@@ -60,6 +63,10 @@ export default function StudentDetails() {
   const [error, setError] = useState(null);
   const [dossier, setDossier] = useState(null);
   const [activeTab, setActiveTab] = useState('overview');
+  // stop / transfer a group (kept in the group's lists with the reason) and group payments
+  const [leaveGroup, setLeaveGroup] = useState(null); // { mode, classId, className }
+  const [isGroupPaymentOpen, setIsGroupPaymentOpen] = useState(false);
+  const [historyKey, setHistoryKey] = useState(0);
   const [classes, setClasses] = useState([]);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
@@ -1117,7 +1124,7 @@ export default function StudentDetails() {
                         {can('students.assign_class') && (
                         <button
                           type="button"
-                          onClick={() => openTransferModal(ac)}
+                          onClick={() => setLeaveGroup({ mode: 'transfer', classId: ac.class_id || ac.id, className: ac.name || ac.class_name })}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-blue-600 hover:bg-blue-50 border border-transparent hover:border-blue-200 transition-all"
                         >
                           <ArrowRightLeft className="w-3.5 h-3.5" />
@@ -1127,11 +1134,11 @@ export default function StudentDetails() {
                         {can('students.remove_class') && (
                         <button
                           type="button"
-                          onClick={() => handleRemoveClass(ac)}
+                          onClick={() => setLeaveGroup({ mode: 'stop', classId: ac.class_id || ac.id, className: ac.name || ac.class_name })}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-all"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          <span>{t('students.unassign_class_btn', 'إلغاء الإلحاق بالفوج')}</span>
+                          <span>{t('groups.stop_title')}</span>
                         </button>
                         )}
                       </div>
@@ -1141,8 +1148,26 @@ export default function StudentDetails() {
               })}
             </div>
           )}
+
+          <StudentGroupHistory studentId={id} refreshKey={historyKey} onChanged={fetchStudentDossier} />
         </div>
       )}
+
+      <MemberLeaveModal
+        isOpen={!!leaveGroup}
+        onClose={() => setLeaveGroup(null)}
+        mode={leaveGroup?.mode}
+        classId={leaveGroup?.classId}
+        className={leaveGroup?.className}
+        student={{ id, name: student ? `${student.first_name_ar || ''} ${student.last_name_ar || ''}`.trim() : '' }}
+        onDone={() => { fetchStudentDossier(); setHistoryKey(k => k + 1); }}
+      />
+      <GroupPaymentModal
+        isOpen={isGroupPaymentOpen}
+        onClose={() => setIsGroupPaymentOpen(false)}
+        studentId={id}
+        onPaid={() => fetchStudentDossier()}
+      />
 
       {/* =========================================================================
           TAB 2: GRADES & EVALUATION
@@ -1285,6 +1310,12 @@ export default function StudentDetails() {
                 }`}>
                 {formatCurrency(student.total_debt || 0, settings.currency)}
               </span>
+              {can('finance.collect_payment') && (
+                <button type="button" onClick={() => setIsGroupPaymentOpen(true)}
+                  className="mt-2 sm:ms-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold">
+                  <Wallet className="w-4 h-4" />{t('groups.pay_btn')}
+                </button>
+              )}
             </div>
           </div>
 

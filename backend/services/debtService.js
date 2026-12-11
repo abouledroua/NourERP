@@ -8,6 +8,7 @@
 // Receipts with an impossible placeholder amount (imported as 99 999 999.99)
 // are marked `debt_excluded` and not counted until someone corrects them.
 import { query } from '../config/db.js';
+import { groupDebtSql } from './groupBilling.js';
 
 const TOL = 0.01;
 export const PLACEHOLDER_AMOUNT = 99999999; // DECIMAL(10,2) max ~ 99 999 999.99
@@ -18,9 +19,11 @@ export const openTuitionCondition = (alias = '') => {
   return `${p}superseded_by IS NULL AND ${p}debt_excluded = 0 AND ${p}voided_at IS NULL`;
 };
 
-// SQL expression: current total debt of student `studentRef` (e.g. "s.id")
+// SQL expression: current total debt of student `studentRef` (e.g. "s.id"):
+// old-style receipts + group charges due (see groupBilling.js) + store sales
 export const studentDebtSql = (studentRef = 's.id') => `(
   IFNULL((SELECT SUM(pd.remaining_debt) FROM payments pd WHERE pd.student_id = ${studentRef} AND ${openTuitionCondition('pd')}), 0) +
+  ${groupDebtSql(studentRef)} +
   IFNULL((SELECT SUM(sd.remaining_debt) FROM product_sales sd WHERE sd.student_id = ${studentRef} AND sd.voided_at IS NULL), 0)
 )`;
 
@@ -106,7 +109,7 @@ async function applyFlags(rows, { supersededBy, excluded }) {
 
 const loadRows = (studentIds) => query(
   `SELECT id, student_id, fee_type_id, amount_due, amount_paid, remaining_debt, payment_date
-   FROM payments WHERE voided_at IS NULL ${studentIds ? `AND student_id IN (${studentIds.map(() => '?').join(',')})` : ''}
+   FROM payments WHERE voided_at IS NULL AND is_group_payment = 0 ${studentIds ? `AND student_id IN (${studentIds.map(() => '?').join(',')})` : ''}
    ORDER BY student_id, fee_type_id, payment_date, id`,
   studentIds || []
 );

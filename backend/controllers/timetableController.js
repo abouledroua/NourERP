@@ -1,7 +1,7 @@
 import { query } from '../config/db.js';
 
 export async function getTimetable(req, res) {
-  const { classId, teacherId, day } = req.query;
+  const { classId, teacherId, day, room } = req.query;
 
   try {
     let sql = `
@@ -19,7 +19,7 @@ export async function getTimetable(req, res) {
         sub.name_fr AS subject_name_fr,
         sub.color_code,
         CONCAT(tea.first_name, ' ', tea.last_name) AS teacher_name,
-        (SELECT COUNT(*) FROM student_enrollments se WHERE se.class_id = c.id) AS students_count
+        (SELECT COUNT(*) FROM student_enrollments se WHERE se.class_id = c.id AND se.enrollment_status NOT IN ('STOPPED', 'TRANSFERRED')) AS students_count
       FROM timetables tt
       JOIN classes c ON tt.class_id = c.id
       LEFT JOIN academic_years y ON c.academic_year_id = y.id
@@ -36,6 +36,11 @@ export async function getTimetable(req, res) {
     if (teacherId) {
       sql += ' AND tt.teacher_id = ?';
       params.push(teacherId);
+    }
+    if (room) {
+      // room view: who uses this classroom across the week (running groups only)
+      sql += " AND TRIM(tt.room) = ? AND c.status IN ('ACTIVE', 'PENDING')";
+      params.push(String(room).trim());
     }
     if (day !== undefined && day !== '') {
       // day view: one weekday, only groups that are running

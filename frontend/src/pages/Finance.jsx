@@ -28,6 +28,8 @@ import { useToast, useConfirm } from '../context/UIFeedbackContext';
 import DateInput from '../components/DateInput';
 import CustomSelect from '../components/CustomSelect';
 import AmountInput from '../components/AmountInput';
+import GroupPaymentModal from '../components/groups/GroupPaymentModal';
+import { useSearchParams } from 'react-router-dom';
 
 export default function Finance() {
   const { t, isRTL } = useLanguage();
@@ -126,6 +128,15 @@ export default function Finance() {
 
   // Modals
   const [isNewTuitionModalOpen, setIsNewTuitionModalOpen] = useState(false);
+  // student payment by group (months / sessions); the free form above stays for other fees
+  const [groupPayment, setGroupPayment] = useState(null); // { studentId } | null
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (searchParams.get('action') === 'new' && can('finance.collect_payment')) {
+      setGroupPayment({ studentId: searchParams.get('student_id') || null });
+      setSearchParams({}, { replace: true });
+    }
+  }, []);
   const [isSettleDebtModalOpen, setIsSettleDebtModalOpen] = useState(false);
   const [isCashTypeChoiceOpen, setIsCashTypeChoiceOpen] = useState(false);
   const [isNewCashModalOpen, setIsNewCashModalOpen] = useState(false);
@@ -402,6 +413,16 @@ export default function Finance() {
 
           {can('finance.collect_payment') && (
           <button
+            onClick={() => setGroupPayment({ studentId: null })}
+            className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-bold shadow-md shadow-emerald-600/30 transition-all"
+          >
+            <Wallet className="w-4 h-4" />
+            <span>{t('groups.student_payment_btn')}</span>
+          </button>
+          )}
+
+          {can('finance.collect_payment') && (
+          <button
             onClick={() => {
               setTuitionForm({
                 student_id: students.length > 0 ? students[0].id : '',
@@ -415,10 +436,10 @@ export default function Finance() {
               });
               setIsNewTuitionModalOpen(true);
             }}
-            className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-bold shadow-md shadow-emerald-600/30 transition-all"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-800 rounded-2xl text-xs font-bold border border-slate-200 shadow-xs transition-colors"
           >
-            <Plus className="w-4 h-4" />
-            <span>{t('finance.new_tuition_btn')}</span>
+            <Plus className="w-4 h-4 text-emerald-600" />
+            <span>{t('groups.other_fee_btn')}</span>
           </button>
           )}
         </div>
@@ -876,6 +897,13 @@ export default function Finance() {
           )}
         </div>
       )}
+
+      <GroupPaymentModal
+        isOpen={!!groupPayment}
+        onClose={() => setGroupPayment(null)}
+        studentId={groupPayment?.studentId || null}
+        onPaid={() => fetchFinanceData()}
+      />
 
       {/* =========================================================================
           MODAL: NEW TUITION PAYMENT

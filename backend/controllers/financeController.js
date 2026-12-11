@@ -6,6 +6,7 @@ import {
 import { logAudit } from "../middlewares/deviceGuard.js";
 import { relinkStudents } from "../services/debtService.js";
 import { nextDocumentNumber } from "../services/numberingService.js";
+import { receiptLines, applyCredit } from "../services/groupBilling.js";
 
 export async function getLedgerFeed(req, res) {
   try {
@@ -184,6 +185,7 @@ export async function getSingleReceipt(req, res) {
         });
     }
 
+    if (Number(payment.is_group_payment)) payment.lines = await receiptLines(payment.id);
     res.json({ success: true, data: payment });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -205,6 +207,8 @@ export async function voidTransaction(req, res) {
       if (row.voided_at) return res.status(400).json({ success: false, message: "الوصل ملغى مسبقاً / Receipt already voided" });
       await query("UPDATE payments SET voided_at = NOW(), voided_by = ?, void_reason = ? WHERE id = ?", [by, why, id]);
       await relinkStudents([row.student_id]);
+      // what this receipt paid is owed again; the student's other credit may cover it
+      await applyCredit(row.student_id);
     } else if (category === "STORE_POS") {
       const outcome = await executeTransaction(async (conn) => {
         const [[sale]] = await conn.query("SELECT id, voided_at FROM product_sales WHERE id = ? FOR UPDATE", [id]);

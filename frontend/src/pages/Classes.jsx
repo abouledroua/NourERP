@@ -199,6 +199,8 @@ export default function Classes() {
     academic_year_id: activeYear?.id || '',
     pricing_type: 'MONTH_BASED',
     pricing_value: 5000,
+    group_type: 'REGULAR',
+    auto_billing: true,
     schedule_info: '',
     subject_id: ''
   });
@@ -326,17 +328,18 @@ export default function Classes() {
         toast.warning(t('classes.validation_subject_required'));
         return;
       }
-      const hasEmptyRoom = Object.values(daySchedule).some(config => config?.enabled && !config.room?.trim());
+      const isSessionGroup = newClass.group_type === 'SESSION';
+      const hasEmptyRoom = !isSessionGroup && Object.values(daySchedule).some(config => config?.enabled && !config.room?.trim());
       if (hasEmptyRoom) {
         toast.warning(t('classes.validation_room_empty', 'الرجاء تحديد قاعة لكل يوم دراسي / Please assign a room for all active days.'));
         return;
       }
 
-      const scheduleText = serializeDaySchedule(daySchedule, t);
+      const scheduleText = isSessionGroup ? '' : serializeDaySchedule(daySchedule, t);
       const res = await api.post('/classes', {
         ...newClass,
         schedule_info: scheduleText,
-        schedule: toScheduleArray(daySchedule),
+        schedule: isSessionGroup ? [] : toScheduleArray(daySchedule),
         academic_year_id: newClass.academic_year_id || activeYear?.id
       });
       if (res.success) {
@@ -1091,12 +1094,43 @@ export default function Classes() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
+              <label className="block font-bold text-slate-700 mb-1">{t('groups.group_type')}</label>
+              <div className="grid grid-cols-2 gap-1 bg-slate-100 rounded-xl p-1">
+                {['REGULAR', 'SESSION'].map(gt => (
+                  <button
+                    key={gt}
+                    type="button"
+                    onClick={() => setNewClass(prev => ({
+                      ...prev,
+                      group_type: gt,
+                      ...(gt === 'SESSION' && prev.pricing_type === 'MONTH_BASED' ? { pricing_type: 'SESSION_BASED', pricing_value: getPricingPreset('SESSION_BASED') } : {})
+                    }))}
+                    className={`py-2 rounded-lg font-bold ${newClass.group_type === gt ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'}`}
+                  >
+                    {t(gt === 'SESSION' ? 'groups.type_session' : 'groups.type_regular')}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[10px] text-slate-500 mt-1">{t(newClass.group_type === 'SESSION' ? 'groups.type_session_hint' : 'groups.type_regular_hint')}</p>
+            </div>
+            <label className="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer self-start">
+              <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600"
+                checked={!!newClass.auto_billing} onChange={e => setNewClass({ ...newClass, auto_billing: e.target.checked })} />
+              <span>
+                <span className="block font-bold text-slate-700">{t('groups.auto_billing')}</span>
+                <span className="block text-[10px] text-slate-500">{t('groups.auto_billing_hint')}</span>
+              </span>
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
               <label className="block font-bold text-slate-700 mb-1">{t('classes.pricing_type')}</label>
               <CustomSelect
                 value={newClass.pricing_type}
                 onChange={e => handlePricingTypeChange(setNewClass, e.target.value)}
                 options={[
-                  { value: 'MONTH_BASED', label: t('classes.pricing_monthly') },
+                  ...(newClass.group_type === 'SESSION' ? [] : [{ value: 'MONTH_BASED', label: t('classes.pricing_monthly') }]),
                   { value: 'SESSION_BASED', label: t('classes.pricing_session') },
                   { value: 'HOUR_BASED', label: t('classes.pricing_hourly') }
                 ]}
@@ -1114,6 +1148,7 @@ export default function Classes() {
             </div>
           </div>
 
+          {newClass.group_type !== 'SESSION' && (
           <div>
             <div className="flex justify-between items-center mb-1">
               <label className="block font-bold text-slate-700">{t('timetable.title')}</label>
@@ -1243,6 +1278,7 @@ export default function Classes() {
               ))}
             </div>
           </div>
+          )}
 
           <div className="flex justify-end gap-2 pt-4 border-t border-slate-100">
             <button

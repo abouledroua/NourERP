@@ -7,6 +7,7 @@ import dotenv from 'dotenv';
 
 import { initializeDatabase } from './database/initDb.js';
 import { checkAndInitializeDefaults } from './services/startupCheck.js';
+import { startGroupScheduler } from './services/groupBilling.js';
 import { deviceGuard } from './middlewares/deviceGuard.js';
 import { requireUploadAuth } from './middlewares/auth.js';
 
@@ -134,6 +135,9 @@ async function startServer() {
     // Auto-verify and init DB
     await initializeDatabase();
     await checkAndInitializeDefaults();
+
+    // monthly group lists, automatic charges, sessions from timetables (now, then hourly)
+    startGroupScheduler();
 
     server = app.listen(PORT, '0.0.0.0', () => {
       console.log(`================================================================`);

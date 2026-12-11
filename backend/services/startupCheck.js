@@ -3,6 +3,8 @@ import { query } from "../config/db.js";
 import { ensureDebtColumns, ensureVoidColumns } from "./debtService.js";
 import { ensureSequenceTable } from "./numberingService.js";
 import { ensureTimetableColumns } from "./scheduleService.js";
+import { ensureGroupTables } from "./groupService.js";
+import { ensureGroupFeeType } from "./groupBilling.js";
 import { ensureMustChangeColumn, createInitialAdmin, flagWeakDefaultPasswords } from "./accountSecurity.js";
 
 /**
@@ -145,6 +147,14 @@ export async function checkAndInitializeDefaults() {
       await ensureVoidColumns();
       await ensureSequenceTable();
       await ensureTimetableColumns();
+    } catch (colErr) {
+      console.error("[STARTUP-CHECK] Error checking payments debt columns:", colErr.message);
+    }
+
+    // Groups: types, monthly lists, membership history, dated sessions, charges
+    try {
+      await ensureGroupTables();
+      await ensureGroupFeeType();
     } catch (colErr) {
       console.error("[STARTUP-CHECK] Error checking payments debt columns:", colErr.message);
     }

@@ -3,6 +3,7 @@ import { logAudit } from "../middlewares/deviceGuard.js";
 import { studentDebtSql } from "../services/debtService.js";
 import { syncGroupSchedule, getGroupSchedule } from "../services/scheduleService.js";
 import { IN_GROUP, GROUP_COUNTS, groupCountFor } from "../services/groupMembership.js";
+import { ensureCurrentMonth, addMember } from "../services/groupService.js";
 
 const VALID_CLASS_STATUS_TRANSITIONS = {
   PENDING: ["PENDING", "ACTIVE"],
@@ -43,6 +44,14 @@ function normalizePricingType(value) {
   };
 
   return mapping[normalized] || "MONTH_BASED";
+}
+
+// REGULAR = weekly timetable; SESSION = sessions scheduled on dates, never billed by month
+function normalizeGroupType(value) {
+  return value === "SESSION" ? "SESSION" : "REGULAR";
+}
+function pricingForType(groupType, pricingType) {
+  return groupType === "SESSION" && pricingType === "MONTH_BASED" ? "SESSION_BASED" : pricingType;
 }
 
 function canDeleteClass(classRow) {
@@ -210,8 +219,11 @@ export async function createClass(req, res) {
     subject_id,
     classroom,
     schedule,
+    group_type,
+    auto_billing,
   } = req.body;
-  const normalizedPricingType = normalizePricingType(pricing_type);
+  const groupType = normalizeGroupType(group_type);
+  const normalizedPricingType = pricingForType(groupType, normalizePricingType(pricing_type));
   if (!academic_year_id || !academic_track_id || !name || !subject_id) {
     return res.status(400).json({
       success: false,
@@ -230,8 +242,8 @@ export async function createClass(req, res) {
 
     const result = await query(
       `
-      INSERT INTO classes (matricule, academic_year_id, academic_track_id, name, grade_level, section, capacity, pricing_type, pricing_value, schedule_info, homeroom_teacher_id, subject_id, classroom, status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO classes (matricule, academic_year_id, academic_track_id, name, grade_level, section, capacity, pricing_type, pricing_value, group_type, auto_billing, schedule_info, homeroom_teacher_id, subject_id, classroom, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
       [
         matricule,
@@ -243,6 +255,8 @@ export async function createClass(req, res) {
         capacity || 30,
         normalizedPricingType,
         pricing_value || 0,
+        groupType,
+        auto_billing === false || auto_billing === 0 || auto_billing === "0" ? 0 : 1,
         schedule_info || null,
         homeroom_teacher_id || null,
         subject_id ? Number(subject_id) : null,
@@ -261,7 +275,11 @@ export async function createClass(req, res) {
       { name, grade_level },
       req.ip,
     );
-    await syncGroupSchedule(result.insertId, schedule, { teacherId: homeroom_teacher_id, subjectId: subject_id });
+    // a per-session group has no weekly timetable: its sessions are scheduled on dates
+    if (groupType === "REGULAR") {
+      await syncGroupSchedule(result.insertId, schedule, { teacherId: homeroom_teacher_id, subjectId: subject_id });
+    }
+    await ensureCurrentMonth(result.insertId);
     res.status(201).json({
       success: true,
       message: "تم إنشاء الفوج/القسم بنجاح / Class created successfully",
@@ -287,8 +305,9 @@ export async function updateClass(req, res) {
     classroom,
     status,
     schedule,
+    group_type,
+    auto_billing,
   } = req.body;
-  const normalizedPricingType = normalizePricingType(pricing_type);
 
   try {
     const [existingClass] = await query("SELECT * FROM classes WHERE id = ?", [
@@ -302,6 +321,18 @@ export async function updateClass(req, res) {
       });
     }
 
+    const groupType = group_type !== undefined ? normalizeGroupType(group_type) : (existingClass.group_type || "REGULAR");
+    const normalizedPricingType = pricingForType(groupType, normalizePricingType(pricing_type ?? existingClass.pricing_type));
+    if (groupType !== (existingClass.group_type || "REGULAR")) {
+      const [used] = await query(
+        "SELECT (SELECT COUNT(*) FROM student_charges WHERE class_id = ?) + (SELECT COUNT(*) FROM group_sessions WHERE class_id = ? AND source = 'MANUAL') AS n",
+        [id, id],
+      );
+      if (Number(used.n) > 0) {
+        throw new Error("لا يمكن تغيير نوع الفوج بعد بدء الفوترة أو برمجة الحصص / The group type cannot change once it has charges or sessions");
+      }
+    }
+
     const nextStatus = validateClassStatusTransition(
       existingClass.status,
       status ?? existingClass.status,
@@ -310,7 +341,7 @@ export async function updateClass(req, res) {
     await query(
       `
       UPDATE classes 
-      SET name = ?, grade_level = ?, section = ?, capacity = ?, pricing_type = ?, pricing_value = ?, schedule_info = ?, homeroom_teacher_id = ?, subject_id = ?, classroom = ?, status = ?
+      SET name = ?, grade_level = ?, section = ?, capacity = ?, pricing_type = ?, pricing_value = ?, group_type = ?, auto_billing = ?, schedule_info = ?, homeroom_teacher_id = ?, subject_id = ?, classroom = ?, status = ?
       WHERE id = ?
     `,
       [
@@ -320,6 +351,8 @@ export async function updateClass(req, res) {
         capacity ?? existingClass.capacity,
         normalizedPricingType,
         pricing_value ?? existingClass.pricing_value ?? 0,
+        groupType,
+        auto_billing !== undefined ? (auto_billing === true || auto_billing === 1 || auto_billing === "1" ? 1 : 0) : existingClass.auto_billing ?? 0,
         schedule_info ?? existingClass.schedule_info ?? null,
         homeroom_teacher_id ?? existingClass.homeroom_teacher_id ?? null,
         subject_id !== undefined ? (subject_id ? Number(subject_id) : null) : (existingClass.subject_id ?? null),
@@ -342,10 +375,16 @@ export async function updateClass(req, res) {
     // the group's days/hours live in the timetable (teacher/subject follow the group)
     const teacherAfter = homeroom_teacher_id ?? existingClass.homeroom_teacher_id ?? null;
     const subjectAfter = subject_id !== undefined ? (subject_id || null) : (existingClass.subject_id ?? null);
-    if (schedule !== undefined) {
+    if (groupType === "SESSION") {
+      await query("DELETE FROM timetables WHERE class_id = ? AND source = 'GROUP'", [id]);
+    } else if (schedule !== undefined) {
       await syncGroupSchedule(id, schedule, { teacherId: teacherAfter, subjectId: subjectAfter });
     } else {
       await query("UPDATE timetables SET teacher_id = ?, subject_id = ? WHERE class_id = ? AND source = 'GROUP'", [teacherAfter, subjectAfter, id]);
+    }
+    // the group (re)starts: it gets its list for this month (no lists for the months it was stopped)
+    if (["ACTIVE", "PENDING"].includes(nextStatus)) {
+      await ensureCurrentMonth(id, { resume: existingClass.status === "STOPPED" });
     }
     res.json({
       success: true,
@@ -422,6 +461,7 @@ export async function batchRolloverStudents(req, res) {
   }
 
   try {
+    const joins = [];
     const result = await executeTransaction(async (conn) => {
       let updatedCount = 0;
 
@@ -432,6 +472,7 @@ export async function batchRolloverStudents(req, res) {
               "القسم المستهدف مطلوب للترقية أو إعادة التوجيه / Target class required",
             );
 
+          joins.push([studentId, targetClassId]);
           // Update student current class
           await conn.query(
             'UPDATE students SET current_class_id = ?, status = "ACTIVE" WHERE id = ?',
@@ -485,6 +526,11 @@ export async function batchRolloverStudents(req, res) {
 
       return updatedCount;
     });
+
+    // membership history / monthly list of the target group
+    for (const [studentId, classId] of joins) {
+      await addMember(Number(studentId), Number(classId), { userId: req.user?.id, note: remarks || null });
+    }
 
     await logAudit(
       req.user?.id,

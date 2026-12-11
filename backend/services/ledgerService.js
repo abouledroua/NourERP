@@ -1,4 +1,5 @@
 import { query } from '../config/db.js';
+import { groupDebtSql } from './groupBilling.js';
 
 export async function getConsolidatedLedger({ type, studentId, search, startDate, endDate, status, limit = 100, offset = 0 }) {
   let whereClauses = [];
@@ -168,6 +169,10 @@ export async function getFinancialKPIs({ startDate, endDate } = {}) {
     FROM cash_transactions
     ${cashDate.where}
   `, cashDate.params);
+
+  // group charges due today (debt of group receipts lives in the charges, not in remaining_debt)
+  const [groupStats] = await query(`SELECT IFNULL(SUM(${groupDebtSql('s.id')}), 0) AS d FROM students s`);
+  tuitionStats.total_tuition_debt = Number(tuitionStats.total_tuition_debt) + Number(groupStats.d);
 
   const totalPaid = Number(tuitionStats.total_tuition_paid) + Number(storeStats.total_store_paid) + Number(cashStats.total_cash_income);
   const totalDebt = Number(tuitionStats.total_tuition_debt) + Number(storeStats.total_store_debt);

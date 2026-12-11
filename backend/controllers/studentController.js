@@ -4,6 +4,7 @@ import { logAudit } from "../middlewares/deviceGuard.js";
 import { exportToExcel } from "../services/excelService.js";
 import { studentDebtSql, recalculateAllDebts } from "../services/debtService.js";
 import { nextDocumentNumber } from "../services/numberingService.js";
+import { addMember, removeMember, LEAVE_REASONS } from "../services/groupService.js";
 
 function normalizeGuardianNin(nin) {
   if (!nin) return "";
@@ -143,7 +144,7 @@ export async function listStudents(req, res) {
           SELECT GROUP_CONCAT(DISTINCT cl.name ORDER BY cl.name SEPARATOR ', ')
           FROM student_enrollments se2
           JOIN classes cl ON se2.class_id = cl.id
-          WHERE se2.student_id = s.id
+          WHERE se2.student_id = s.id AND se2.enrollment_status NOT IN ('STOPPED', 'TRANSFERRED')
         ) AS all_classes_names,
         ${studentDebtSql("s.id")} AS total_debt
       FROM students s
@@ -159,7 +160,7 @@ export async function listStudents(req, res) {
     }
     if (classId) {
       sql +=
-        " AND (s.current_class_id = ? OR EXISTS (SELECT 1 FROM student_enrollments se WHERE se.student_id = s.id AND se.class_id = ?))";
+        " AND (s.current_class_id = ? OR EXISTS (SELECT 1 FROM student_enrollments se WHERE se.student_id = s.id AND se.class_id = ? AND se.enrollment_status NOT IN ('STOPPED', 'TRANSFERRED')))";
       params.push(classId, classId);
     }
     if (status) {
@@ -234,7 +235,7 @@ export async function getStudentDossier(req, res) {
       });
     }
     const student = students[0];
-    const [debtRow] = await query(`SELECT ${studentDebtSql('?')} AS total_debt`, [id, id]);
+    const [debtRow] = await query(`SELECT ${studentDebtSql('dbt.sid')} AS total_debt FROM (SELECT ? AS sid) dbt`, [id]);
     student.total_debt = Number(debtRow.total_debt) || 0;
 
     // 1.1 Guardians (Multiple Parents & Emergency Contacts)
@@ -288,7 +289,8 @@ export async function getStudentDossier(req, res) {
       LEFT JOIN teachers tea ON c.homeroom_teacher_id = tea.id
       LEFT JOIN subjects sub ON c.subject_id = sub.id
       LEFT JOIN student_enrollments se ON se.class_id = c.id AND se.student_id = ?
-      WHERE se.student_id = ? OR c.id = ?
+      -- groups the student left (stopped / transferred) are in the group history, not here
+      WHERE (se.student_id = ? AND se.enrollment_status NOT IN ('STOPPED', 'TRANSFERRED')) OR c.id = ?
       ORDER BY c.grade_level ASC, c.name ASC
     `,
       [id, id, student.current_class_id || 0],
@@ -554,21 +556,11 @@ export async function createStudent(req, res) {
       );
     }
 
-    // If assigned to class, create enrollment record
+    // If assigned to class, record the enrollment (and the group's monthly list / history)
     if (current_class_id) {
-      const [cls] = await query(
-        "SELECT academic_year_id FROM classes WHERE id = ?",
-        [current_class_id],
-      );
+      const [cls] = await query("SELECT id FROM classes WHERE id = ?", [current_class_id]);
       if (cls) {
-        await query(
-          `
-          INSERT INTO student_enrollments (student_id, class_id, academic_year_id, enrollment_status)
-          VALUES (?, ?, ?, 'ACTIVE')
-          ON DUPLICATE KEY UPDATE class_id = VALUES(class_id)
-        `,
-          [newStudentId, current_class_id, cls.academic_year_id],
-        );
+        await addMember(newStudentId, Number(current_class_id), { userId: req.user?.id });
       }
     }
 
@@ -691,19 +683,9 @@ export async function updateStudent(req, res) {
     );
 
     if (fields.current_class_id) {
-      const [cls] = await query(
-        "SELECT academic_year_id FROM classes WHERE id = ?",
-        [fields.current_class_id],
-      );
+      const [cls] = await query("SELECT id FROM classes WHERE id = ?", [fields.current_class_id]);
       if (cls) {
-        await query(
-          `
-          INSERT INTO student_enrollments (student_id, class_id, academic_year_id, enrollment_status)
-          VALUES (?, ?, ?, 'ACTIVE')
-          ON DUPLICATE KEY UPDATE class_id = VALUES(class_id)
-        `,
-          [id, fields.current_class_id, cls.academic_year_id],
-        );
+        await addMember(Number(id), Number(fields.current_class_id), { userId: req.user?.id });
       }
     }
 
@@ -789,7 +771,7 @@ export async function exportStudentsExcel(req, res) {
 
 export async function assignStudentToClass(req, res) {
   const { id } = req.params;
-  const { class_id, roll_number, remarks, payment_amount, reduction } = req.body;
+  const { class_id, remarks, payment_amount, reduction, date } = req.body;
 
   if (!class_id) {
     return res.status(400).json({
@@ -799,43 +781,25 @@ export async function assignStudentToClass(req, res) {
   }
 
   try {
-    const [cls] = await query(
-      "SELECT academic_year_id, name FROM classes WHERE id = ?",
-      [class_id],
-    );
+    const [cls] = await query("SELECT id, name, status FROM classes WHERE id = ?", [class_id]);
     if (!cls) {
       return res
         .status(404)
         .json({ success: false, message: "الفوج غير موجود / Class not found" });
     }
+    if (cls.status === "ARCHIVED") {
+      return res.status(400).json({ success: false, message: "الفوج مؤرشف / The group is archived" });
+    }
 
-    await query(
-      `
-      INSERT INTO student_enrollments (student_id, class_id, academic_year_id, roll_number, remarks, payment_amount, reduction, enrollment_status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'ACTIVE')
-      ON DUPLICATE KEY UPDATE 
-        enrollment_status = 'ACTIVE', 
-        roll_number = COALESCE(VALUES(roll_number), roll_number),
-        payment_amount = COALESCE(VALUES(payment_amount), payment_amount),
-        reduction = COALESCE(VALUES(reduction), reduction),
-        remarks = COALESCE(VALUES(remarks), remarks)
-    `,
-      [
-        id,
-        class_id,
-        cls.academic_year_id,
-        roll_number || null,
-        remarks || null,
-        payment_amount || 0.00,
-        reduction || 0.00
-      ],
-    );
-
-    // Update students.current_class_id if empty
-    await query(
-      `UPDATE students SET current_class_id = COALESCE(current_class_id, ?) WHERE id = ?`,
-      [class_id, id],
-    );
+    // joins (or rejoins) the group: enrollment + monthly list + history
+    const r = await addMember(Number(id), Number(class_id), {
+      date,
+      userId: req.user?.id,
+      note: remarks || null,
+      remarks: remarks || null,
+      paymentAmount: payment_amount !== undefined && payment_amount !== "" ? Number(payment_amount) : undefined,
+      reduction: reduction !== undefined && reduction !== "" ? Number(reduction) : undefined,
+    });
 
     await logAudit(
       req.user?.id,
@@ -844,7 +808,7 @@ export async function assignStudentToClass(req, res) {
       "UPDATE",
       "students",
       id,
-      { action: "ASSIGN_CLASS", class_id, className: cls.name },
+      { action: r.eventType || "ASSIGN_CLASS", class_id, className: cls.name },
       req.ip,
     );
 
@@ -858,25 +822,19 @@ export async function assignStudentToClass(req, res) {
   }
 }
 
+// The student leaves the group. Never deleted: kept in the group's lists as "stopped", with the reason.
 export async function removeStudentFromClass(req, res) {
   const { id, classId } = req.params;
+  const { date, reason, note } = req.body || {};
 
   try {
-    await query(
-      "DELETE FROM student_enrollments WHERE student_id = ? AND class_id = ?",
-      [id, classId],
-    );
-
-    // If this was current_class_id, set to another assigned class or NULL
-    const remaining = await query(
-      "SELECT class_id FROM student_enrollments WHERE student_id = ? LIMIT 1",
-      [id],
-    );
-    const nextClassId = remaining.length > 0 ? remaining[0].class_id : null;
-    await query(
-      "UPDATE students SET current_class_id = ? WHERE id = ? AND current_class_id = ?",
-      [nextClassId, id, classId],
-    );
+    await removeMember(Number(id), Number(classId), {
+      date,
+      type: "STOPPED",
+      reason: LEAVE_REASONS.includes(reason) ? reason : "OTHER",
+      note: note || null,
+      userId: req.user?.id,
+    });
 
     await logAudit(
       req.user?.id,
@@ -885,14 +843,14 @@ export async function removeStudentFromClass(req, res) {
       "UPDATE",
       "students",
       id,
-      { action: "UNASSIGN_CLASS", classId },
+      { action: "UNASSIGN_CLASS", classId, reason: reason || "OTHER", note: note || null },
       req.ip,
     );
 
     res.json({
       success: true,
       message:
-        "تم إلغاء قيد التلميذ من هذا القسم بنجاح / Student removed from class",
+        "تم إيقاف التلميذ في هذا الفوج / Student stopped in this group",
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

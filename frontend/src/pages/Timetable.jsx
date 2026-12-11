@@ -31,7 +31,7 @@ export default function Timetable() {
     name: t(`timetable.${d.key}`)
   }));
 
-  const [viewMode, setViewMode] = useState('day'); // 'day' (default) | 'class' | 'teacher'
+  const [viewMode, setViewMode] = useState('day'); // 'day' (default) | 'class' | 'teacher' | 'room'
   const [classes, setClasses] = useState([]);
   // Group names repeat across academic years: show the year (and archived/stopped status) to tell them apart
   const classLabel = (c) => {
@@ -47,6 +47,8 @@ export default function Timetable() {
   const [rooms, setRooms] = useState([]);
   const [selectedId, setSelectedId] = useState('');
   const [timetableSlots, setTimetableSlots] = useState([]);
+  // two sessions in the same room whose times overlap
+  const overlaps = (slot, list) => list.some(o => o.id !== slot.id && o.start_time < slot.end_time && slot.start_time < o.end_time);
 
   // Add Slot Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -97,7 +99,9 @@ export default function Timetable() {
   const fetchTimetable = async () => {
     if (!selectedId || viewMode === 'day') return;
     try {
-      const param = viewMode === 'class' ? `classId=${selectedId}` : `teacherId=${selectedId}`;
+      const param = viewMode === 'class' ? `classId=${selectedId}`
+        : viewMode === 'room' ? `room=${encodeURIComponent(selectedId)}`
+        : `teacherId=${selectedId}`;
       const res = await api.get(`/timetable?${param}`);
       if (res.success) setTimetableSlots(res.data);
     } catch (err) {
@@ -187,6 +191,17 @@ export default function Timetable() {
               {t('timetable.by_teacher')}
             </button>
             <button
+              onClick={() => {
+                setViewMode('room');
+                setSelectedId(rooms[0]?.name || '');
+              }}
+              className={`px-3 py-1.5 rounded-xl transition-all ${
+                viewMode === 'room' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+              }`}
+            >
+              {t('timetable.by_room')}
+            </button>
+            <button
               onClick={() => setViewMode('day')}
               className={`px-3 py-1.5 rounded-xl transition-all ${
                 viewMode === 'day' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
@@ -203,7 +218,8 @@ export default function Timetable() {
                 ...prev,
                 classId: viewMode === 'class' ? selectedId : (classes[0]?.id || ''),
                 teacherId: viewMode === 'teacher' ? selectedId : (teachers[0]?.id || ''),
-                subjectId: subjects[0]?.id || ''
+                subjectId: subjects[0]?.id || '',
+                ...(viewMode === 'room' && selectedId ? { room: selectedId } : {})
               }));
               setIsModalOpen(true);
             }}
@@ -222,14 +238,20 @@ export default function Timetable() {
       {/* Target Selector */}
       <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-xs flex items-center gap-3">
         <span className="text-xs font-bold text-slate-700">
-          {viewMode === 'class' ? t('timetable.select_class_label') : t('timetable.select_teacher_label')}
+          {viewMode === 'class' ? t('timetable.select_class_label') : viewMode === 'room' ? t('timetable.select_room_label') : t('timetable.select_teacher_label')}
         </span>
         <CustomSelect searchable
           value={selectedId}
           onChange={e => setSelectedId(e.target.value)}
           className="bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none min-w-[220px]"
         >
-          {viewMode === 'class'
+          {viewMode === 'room'
+            ? rooms.map(r => (
+                <option key={r.id || r.name} value={r.name}>
+                  {`${r.name}${r.capacity ? ` (${r.capacity})` : ''}`}
+                </option>
+              ))
+            : viewMode === 'class'
             ? classes.map(c => <option key={c.id} value={c.id} data-search={classSearch(c)}>{classLabel(c)}</option>)
             : teachers.map(tc => (
                 <option key={tc.id} value={tc.id} data-search={tc.employee_code || ''}>
@@ -260,8 +282,11 @@ export default function Timetable() {
                   daySlots.map(slot => (
                     <div
                       key={slot.id}
-                      className="p-3 bg-white rounded-2xl border border-slate-200/80 shadow-2xs space-y-1 relative group"
+                      className={`p-3 bg-white rounded-2xl border shadow-2xs space-y-1 relative group ${viewMode === 'room' && overlaps(slot, daySlots) ? 'border-rose-300 ring-1 ring-rose-200' : 'border-slate-200/80'}`}
                     >
+                      {viewMode === 'room' && overlaps(slot, daySlots) && (
+                        <span className="inline-block text-[10px] font-bold bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded-md">{t('timetable.room_conflict')}</span>
+                      )}
                       <div className="flex items-center justify-between">
                         <span className="font-extrabold text-xs text-slate-900">{slot.subject_name_ar}</span>
                         <div className="flex items-center gap-1">
@@ -281,12 +306,17 @@ export default function Timetable() {
                       </div>
 
                       <p className="text-[11px] text-slate-500">
-                        {viewMode === 'class' ? (
+                        {viewMode === 'room' ? (
+                          <>
+                            {t('timetable.col_class')}: <strong className="text-slate-700">{slot.class_name}</strong>
+                            {slot.teacher_name && <span className="block">{t('timetable.col_teacher')}: <strong className="text-slate-700">{slot.teacher_name}</strong></span>}
+                          </>
+                        ) : viewMode === 'class' ? (
                           <>{t('timetable.col_teacher')}: <strong className="text-slate-700">{slot.teacher_name}</strong></>
                         ) : (
                           <>{t('timetable.col_class')}: <strong className="text-slate-700">{slot.class_name}</strong></>
                         )}
-                        {slot.room && <span className="mr-2 text-slate-400 font-mono">({slot.room})</span>}
+                        {slot.room && viewMode !== 'room' && <span className="mr-2 text-slate-400 font-mono">({slot.room})</span>}
                       </p>
                     </div>
                   ))

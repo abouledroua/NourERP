@@ -15,7 +15,7 @@ import DateInput from '../DateInput';
 import AmountInput from '../AmountInput';
 import MemberLeaveModal from './MemberLeaveModal';
 import GroupPaymentModal from './GroupPaymentModal';
-import { monthLabel, shortDate, studentName, todayStr, hoursLabel, PRICE_UNIT_KEY } from './groupUtils';
+import { periodLabel, shortDate, studentName, todayStr, hoursLabel, PRICE_UNIT_KEY, isBlockPricing, blockSizeLabel } from './groupUtils';
 
 const EVENT_STYLE = {
   JOINED: 'bg-sky-50 text-sky-700 border-sky-200',
@@ -38,6 +38,7 @@ export default function GroupMembersPanel({ classInfo, onChanged }) {
   const [months, setMonths] = useState([]);
   const [currentMonth, setCurrentMonth] = useState('');
   const [month, setMonth] = useState('');
+  const [period, setPeriod] = useState(null); // the shown block: dates and hours / sessions done
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('ALL');
@@ -65,6 +66,7 @@ export default function GroupMembersPanel({ classInfo, onChanged }) {
       const res = await api.get(`/classes/${classInfo.id}/members`, { params: { month: m } });
       if (res.success) {
         setRows(res.data);
+        setPeriod(res.period || null);
         if (!m) setMonth(res.month);
       }
     } catch (err) {
@@ -102,7 +104,9 @@ export default function GroupMembersPanel({ classInfo, onChanged }) {
 
   const isCurrent = month === currentMonth;
   const running = !['ARCHIVED'].includes(classInfo.status);
-  const monthBased = classInfo.group_type !== 'SESSION' && classInfo.pricing_type === 'MONTH_BASED';
+  const blockBased = classInfo.group_type !== 'SESSION' && isBlockPricing(classInfo.pricing_type);
+  // one charge per student for the shown period (a month or a block)
+  const monthBased = classInfo.group_type !== 'SESSION' && (classInfo.pricing_type === 'MONTH_BASED' || blockBased);
 
   const openAdd = () => {
     if (allStudents.length === 0) {
@@ -212,25 +216,25 @@ export default function GroupMembersPanel({ classInfo, onChanged }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="font-black text-slate-800 flex items-center gap-2">
             <Users className="w-5 h-5 text-emerald-600" />
-            {t('groups.students_of_month')}
+            {blockBased ? t('groups.students_of_block') : t('groups.students_of_month')}
           </h3>
 
           <div className="flex items-center gap-1">
             <button type="button" disabled={monthIndex >= months.length - 1} onClick={() => goMonth(months[monthIndex + 1].month)}
-              className="p-1.5 rounded-lg hover:bg-slate-200 disabled:opacity-30" title={t('groups.previous_month')}>
+              className="p-1.5 rounded-lg hover:bg-slate-200 disabled:opacity-30" title={blockBased ? t('groups.previous_block') : t('groups.previous_month')}>
               {lang === 'ar' ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
             </button>
-            <div className="min-w-[170px]">
+            <div className={blockBased ? 'min-w-[230px]' : 'min-w-[170px]'}>
               <CustomSelect value={month} onChange={(e) => goMonth(e.target.value)}>
                 {months.map((m) => (
                   <option key={m.month} value={m.month}>
-                    {monthLabel(m.month, lang)}{m.month === currentMonth ? ` • ${t('groups.current')}` : ''}
+                    {periodLabel(m.month, lang, t, m)}{m.month === currentMonth ? ` • ${t('groups.current')}` : ''}
                   </option>
                 ))}
               </CustomSelect>
             </div>
             <button type="button" disabled={monthIndex <= 0} onClick={() => goMonth(months[monthIndex - 1].month)}
-              className="p-1.5 rounded-lg hover:bg-slate-200 disabled:opacity-30" title={t('groups.next_month')}>
+              className="p-1.5 rounded-lg hover:bg-slate-200 disabled:opacity-30" title={blockBased ? t('groups.next_block') : t('groups.next_month')}>
               {lang === 'ar' ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
             </button>
           </div>
@@ -247,7 +251,15 @@ export default function GroupMembersPanel({ classInfo, onChanged }) {
           <span className="font-bold text-slate-600">
             <span className="text-emerald-700">{t('groups.active_count', { n: counts.active })}</span>
             {counts.left > 0 && <span className="text-slate-500"> · {t('groups.left_count', { n: counts.left })}</span>}
-            {!isCurrent && month && <span className="ms-2 px-2 py-0.5 rounded bg-slate-200 text-slate-600">{t('groups.closed_month')}</span>}
+            {!isCurrent && month && <span className="ms-2 px-2 py-0.5 rounded bg-slate-200 text-slate-600">{blockBased ? t('groups.closed_block') : t('groups.closed_month')}</span>}
+            {blockBased && period?.block_size && (
+              <span className="ms-2 px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-100">
+                {t('groups.block_progress', {
+                  done: classInfo.pricing_type === 'BLOCK_SESSIONS' ? hoursLabel(period.block_done) : `${hoursLabel(period.block_done)} ${t('groups.hours_short')}`,
+                  size: blockSizeLabel(classInfo.pricing_type, period.block_size, t),
+                })}
+              </span>
+            )}
           </span>
           <div className="flex gap-1 bg-slate-100 rounded-lg p-0.5">
             {['ALL', 'ACTIVE', 'LEFT'].map((f) => (
@@ -276,7 +288,7 @@ export default function GroupMembersPanel({ classInfo, onChanged }) {
                 <th className="px-4 py-3 min-w-[200px]">{t('students.col_name')}</th>
                 <th className="px-4 py-3">{t('students.parent_phone')}</th>
                 <th className="px-4 py-3 min-w-[200px]">{t('groups.status')}</th>
-                <th className="px-4 py-3">{monthBased ? t('groups.month_payment') : t('groups.attendance_and_debt')}</th>
+                <th className="px-4 py-3">{blockBased ? t('groups.block_payment') : monthBased ? t('groups.month_payment') : t('groups.attendance_and_debt')}</th>
                 <th className="px-4 py-3 w-36" />
               </tr>
             </thead>
@@ -356,13 +368,17 @@ export default function GroupMembersPanel({ classInfo, onChanged }) {
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-mono" />
             </div>
             <div>
-              <label className="block font-bold text-slate-700 mb-1">{t('finance.reduction', 'التخفيض')}</label>
+              <label className="block font-bold text-slate-700 mb-1">{t('groups.first_reduction')}</label>
               <AmountInput min="0" value={addForm.reduction} onChange={(e) => setAddForm({ ...addForm, reduction: e.target.value })}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-mono" />
             </div>
           </div>
+          <p className="flex items-start gap-1.5 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-bold">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            {t(blockBased ? 'groups.first_reduction_hint_block' : 'groups.first_reduction_hint')}
+          </p>
           <div className="flex justify-between items-center p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <span className="font-bold text-slate-700">{t('groups.net_price')}</span>
+            <span className="font-bold text-slate-700">{t(blockBased ? 'groups.first_block_price' : 'groups.first_period_price')}</span>
             <span className="font-mono font-bold text-emerald-700">
               {formatCurrency(Math.max(0, Number(addForm.payment_amount || 0) - Number(addForm.reduction || 0)), cur)} {t(PRICE_UNIT_KEY[classInfo.pricing_type])}
             </span>

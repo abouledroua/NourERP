@@ -30,11 +30,11 @@ export async function getClassAttendanceRoster(req, res) {
         a.reason,
         IFNULL(a.parent_notified, FALSE) AS parent_notified
       FROM students s
-      LEFT JOIN attendance a ON a.student_id = s.id AND a.date = ?
+      LEFT JOIN attendance a ON a.student_id = s.id AND a.date = ? AND a.class_id = ?
       WHERE ${IN_GROUP} AND s.status = 'ACTIVE'
       ORDER BY s.last_name_ar ASC, s.first_name_ar ASC
     `,
-      [date, classId, classId],
+      [date, classId, classId, classId],
     );
 
     res.json({ success: true, data: students });

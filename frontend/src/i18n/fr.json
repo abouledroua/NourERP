@@ -1772,6 +1772,26 @@
     "extra_hint": "{amount} de plus que la sélection : gardé en crédit et utilisé sur le prochain dû.",
     "nothing_selected": "Sélectionnez quoi payer ou saisissez un montant",
     "receipt_done": "Reçu {number} émis",
-    "pay_btn": "Payer"
+    "pay_btn": "Payer",
+    "per_block": "/ tranche",
+    "block_n": "Tranche {n}",
+    "students_of_block": "Élèves de la tranche",
+    "previous_block": "Tranche précédente",
+    "next_block": "Tranche suivante",
+    "closed_block": "Tranche terminée",
+    "block_progress": "{done} sur {size} faits",
+    "block_payment": "Paiement de la tranche",
+    "current_block": "tranche en cours",
+    "more_blocks": "Plus de tranches",
+    "pricing_block_hours": "Par tranche d'heures",
+    "pricing_block_sessions": "Par tranche de séances",
+    "block_size_hours": "Heures par tranche",
+    "block_size_sessions": "Séances par tranche",
+    "block_hint": "Le prix est payé pour chaque tranche. Une tranche se termine à la séance qui atteint ce nombre (les heures en trop ne sont pas reportées) et la tranche suivante commence automatiquement, même en milieu de mois.",
+    "first_reduction": "Réduction (première période seulement)",
+    "first_reduction_hint": "La réduction s'applique au premier mois seulement. Pour une remise durable, modifiez le prix de cet élève.",
+    "first_reduction_hint_block": "La réduction s'applique à la première tranche seulement. Pour une remise durable, modifiez le prix de cet élève.",
+    "first_period_price": "Prix de la première période",
+    "first_block_price": "Prix de la première tranche"
   }
 }

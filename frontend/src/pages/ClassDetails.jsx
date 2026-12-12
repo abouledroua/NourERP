@@ -16,7 +16,7 @@ import CustomSelect from '../components/CustomSelect';
 import AmountInput from '../components/AmountInput';
 import GroupMembersPanel from '../components/groups/GroupMembersPanel';
 import GroupSessionsPanel from '../components/groups/GroupSessionsPanel';
-import { PRICE_UNIT_KEY } from '../components/groups/groupUtils';
+import { PRICE_UNIT_KEY, isBlockPricing, blockSizeLabel } from '../components/groups/groupUtils';
 
 const DAY_OPTIONS = [6, 0, 1, 2, 3, 4, 5];
 
@@ -185,6 +185,7 @@ export default function ClassDetails() {
         homeroom_teacher_id: classInfo.homeroom_teacher_id || '',
         subject_id: classInfo.subject_id || '',
         pricing_type: classInfo.pricing_type || 'MONTH_BASED',
+        block_size: classInfo.block_size ?? null,
         group_type: classInfo.group_type || 'REGULAR',
         auto_billing: Number(classInfo.auto_billing) === 1,
         pricing_value: classInfo.pricing_value || 0,
@@ -251,7 +252,10 @@ export default function ClassDetails() {
         MONTH_BASED: 5000,
         SESSION_BASED: 1500,
         HOUR_BASED: 500,
+        BLOCK_HOURS: 3000,
+        BLOCK_SESSIONS: 3000,
       }[normalizedType] || 0,
+      block_size: { BLOCK_HOURS: 8, BLOCK_SESSIONS: 4 }[normalizedType] ?? null,
     }));
   };
 
@@ -383,7 +387,7 @@ export default function ClassDetails() {
                 <div>
                   <span className="block text-xs text-slate-500 mb-1">{t('groups.price')}</span>
                   <span className="font-bold text-slate-800">
-                    {formatCurrency(classInfo.pricing_value, settings?.currency || 'DA')} <span className="text-xs text-slate-500">{t(PRICE_UNIT_KEY[classInfo.pricing_type])}</span>
+                    {formatCurrency(classInfo.pricing_value, settings?.currency || 'DA')} <span className="text-xs text-slate-500">{t(PRICE_UNIT_KEY[classInfo.pricing_type])}{isBlockPricing(classInfo.pricing_type) && classInfo.block_size ? ` (${blockSizeLabel(classInfo.pricing_type, classInfo.block_size, t)})` : ''}</span>
                   </span>
                 </div>
               </div>
@@ -660,7 +664,7 @@ export default function ClassDetails() {
                   onChange={e => setEditForm(prev => ({
                     ...prev,
                     group_type: e.target.value,
-                    pricing_type: e.target.value === 'SESSION' && prev.pricing_type === 'MONTH_BASED' ? 'SESSION_BASED' : prev.pricing_type
+                    pricing_type: e.target.value === 'SESSION' && ['MONTH_BASED', 'BLOCK_HOURS', 'BLOCK_SESSIONS'].includes(prev.pricing_type) ? 'SESSION_BASED' : prev.pricing_type
                   }))}
                 >
                   <option value="REGULAR">{t('groups.type_regular')}</option>
@@ -688,6 +692,8 @@ export default function ClassDetails() {
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                 >
                   {editForm.group_type !== 'SESSION' && <option value="MONTH_BASED">{t('classes.pricing_monthly')}</option>}
+                  {editForm.group_type !== 'SESSION' && <option value="BLOCK_HOURS">{t('groups.pricing_block_hours')}</option>}
+                  {editForm.group_type !== 'SESSION' && <option value="BLOCK_SESSIONS">{t('groups.pricing_block_sessions')}</option>}
                   <option value="SESSION_BASED">{t('classes.pricing_session')}</option>
                   <option value="HOUR_BASED">{t('classes.pricing_hourly')}</option>
                 </CustomSelect>
@@ -702,6 +708,17 @@ export default function ClassDetails() {
                 />
               </div>
             </div>
+            {(editForm.pricing_type === 'BLOCK_HOURS' || editForm.pricing_type === 'BLOCK_SESSIONS') && (
+              <div className="p-3 rounded-xl bg-sky-50 border border-sky-100">
+                <label className="block font-bold text-slate-700 mb-1">
+                  {t(editForm.pricing_type === 'BLOCK_HOURS' ? 'groups.block_size_hours' : 'groups.block_size_sessions')} *
+                </label>
+                <input type="number" min="0.5" step="0.5" required value={editForm.block_size ?? ''}
+                  onChange={e => setEditForm(prev => ({ ...prev, block_size: e.target.value }))}
+                  className="w-full sm:w-40 bg-white border border-slate-200 rounded-xl p-2.5 font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+                <p className="text-[10px] text-slate-500 mt-1">{t('groups.block_hint')}</p>
+              </div>
+            )}
 
             {editForm.group_type !== 'SESSION' && (
             <div>

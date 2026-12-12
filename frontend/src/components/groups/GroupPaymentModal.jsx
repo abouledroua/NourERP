@@ -9,11 +9,11 @@ import Modal from '../Modal';
 import CustomSelect from '../CustomSelect';
 import DateInput from '../DateInput';
 import AmountInput from '../AmountInput';
-import { monthLabel, dayLabel, hoursLabel, studentName, todayStr, PRICE_UNIT_KEY } from './groupUtils';
+import { periodLabel, dayLabel, hoursLabel, studentName, todayStr, PRICE_UNIT_KEY, blockSizeLabel, isBlockPricing } from './groupUtils';
 
 const TOL = 0.005;
 const keyOfCharge = (c) => `c${c.id}`;
-const keyOfUpcoming = (g, u) => (u.kind === 'MONTH' ? `m${g.class_id}-${u.period_month}` : `s${g.class_id}-${u.session_id}`);
+const keyOfUpcoming = (g, u) => (u.kind === 'MONTH' || u.kind === 'BLOCK' ? `m${g.class_id}-${u.period_month}` : `s${g.class_id}-${u.session_id}`);
 
 // Student payment: every group the student studies in, what is unpaid (months / sessions),
 // future months or sessions to pay in advance. Money above what is selected becomes credit.
@@ -117,8 +117,8 @@ export default function GroupPaymentModal({ isOpen, onClose, studentId: fixedStu
     );
   };
 
-  const chargeLabel = (c) => (c.charge_type === 'MONTH'
-    ? monthLabel(c.period_month, lang)
+  const chargeLabel = (c) => (c.charge_type === 'MONTH' || c.charge_type === 'BLOCK'
+    ? periodLabel(c.period_month, lang, t, c)
     : `${dayLabel(c.session_date || c.due_date, lang)}${c.start_hm ? ` · ${c.start_hm}` : ''} · ${hoursLabel(c.hours)} ${t('groups.hours_short')}`);
 
   const Row = ({ checked, disabled, onChange, label, badge, amount, paid, balance, muted }) => (
@@ -178,7 +178,8 @@ export default function GroupPaymentModal({ isOpen, onClose, studentId: fixedStu
               {billing.groups.map((g) => {
                 const open = g.charges.filter((c) => c.balance > TOL);
                 const paidRecent = g.charges.filter((c) => c.balance <= TOL);
-                const months = g.upcoming.filter((u) => u.kind === 'MONTH');
+                // months or blocks not charged yet (to pay in advance)
+                const months = g.upcoming.filter((u) => u.kind === 'MONTH' || u.kind === 'BLOCK');
                 const sessions = g.upcoming.filter((u) => u.kind === 'SESSION');
                 const nMonths = shownMonths[g.class_id] || 1;
                 return (
@@ -191,8 +192,8 @@ export default function GroupPaymentModal({ isOpen, onClose, studentId: fixedStu
                         <div className="text-[11px] text-slate-500 flex items-center gap-2">
                           <span>{t(g.group_type === 'SESSION' ? 'groups.type_session' : 'groups.type_regular')}</span>
                           <span>•</span>
-                          <span>{formatCurrency(g.unit_price, cur)} {t(PRICE_UNIT_KEY[g.pricing_type])}</span>
-                          {g.reduction > 0 && <span className="text-emerald-600">−{formatCurrency(g.reduction, cur)}</span>}
+                          <span>{formatCurrency(g.unit_price, cur)} {t(PRICE_UNIT_KEY[g.pricing_type])}
+                            {isBlockPricing(g.pricing_type) && g.block_size ? ` (${blockSizeLabel(g.pricing_type, g.block_size, t)})` : ''}</span>
                         </div>
                       </div>
                       {g.due_total > 0 && <span className="font-mono font-bold text-rose-600">{formatCurrency(g.due_total, cur)}</span>}
@@ -201,21 +202,21 @@ export default function GroupPaymentModal({ isOpen, onClose, studentId: fixedStu
                     {open.map((c) => (
                       <Row key={c.id} checked={selected[keyOfCharge(c)]} onChange={() => toggle(keyOfCharge(c), { charge_id: c.id, amount: c.balance })}
                         label={chargeLabel(c)} paid={c.paid} balance={c.balance}
-                        badge={c.is_future ? <span className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px] font-bold">{t('groups.future')}</span> : null} />
+                        badge={c.is_future ? <span className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px] font-bold">{t(c.block_not_open ? 'groups.not_billed_yet' : 'groups.future')}</span> : null} />
                     ))}
 
                     {months.slice(0, nMonths).map((u) => {
                       const k = keyOfUpcoming(g, u);
                       return (
                         <Row key={k} checked={selected[k]} onChange={() => toggle(k, { class_id: g.class_id, period_month: u.period_month, amount: u.net })}
-                          label={monthLabel(u.period_month, lang)} balance={u.net}
-                          badge={<span className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px] font-bold flex items-center gap-1"><CalendarDays className="w-3 h-3" />{t('groups.not_billed_yet')}</span>} />
+                          label={periodLabel(u.period_month, lang, t)} balance={u.net}
+                          badge={<span className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px] font-bold flex items-center gap-1"><CalendarDays className="w-3 h-3" />{t(u.kind === 'BLOCK' && u.is_open ? 'groups.current_block' : 'groups.not_billed_yet')}</span>} />
                       );
                     })}
                     {months.length > nMonths && (
                       <button type="button" onClick={() => setShownMonths((p) => ({ ...p, [g.class_id]: nMonths + 1 }))}
                         className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline px-1">
-                        <Plus className="w-3.5 h-3.5" />{t('groups.more_months')}
+                        <Plus className="w-3.5 h-3.5" />{t(isBlockPricing(g.pricing_type) ? 'groups.more_blocks' : 'groups.more_months')}
                       </button>
                     )}
 

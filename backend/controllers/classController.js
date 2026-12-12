@@ -41,9 +41,21 @@ function normalizePricingType(value) {
     MONTH_BASED: "MONTH_BASED",
     SESSION_BASED: "SESSION_BASED",
     HOUR_BASED: "HOUR_BASED",
+    BLOCK_HOURS: "BLOCK_HOURS",
+    BLOCK_SESSIONS: "BLOCK_SESSIONS",
   };
 
   return mapping[normalized] || "MONTH_BASED";
+}
+
+// hours / sessions in one paid block (groups billed by block)
+function normalizeBlockSize(pricingType, value) {
+  if (!["BLOCK_HOURS", "BLOCK_SESSIONS"].includes(pricingType)) return null;
+  const n = Math.round(Number(value) * 100) / 100;
+  if (!(n > 0 && n <= 1000)) {
+    throw new Error("يرجى تحديد عدد الساعات أو الحصص في كل فترة / Please set the hours or sessions per block");
+  }
+  return n;
 }
 
 // REGULAR = weekly timetable; SESSION = sessions scheduled on dates, never billed by month
@@ -51,7 +63,8 @@ function normalizeGroupType(value) {
   return value === "SESSION" ? "SESSION" : "REGULAR";
 }
 function pricingForType(groupType, pricingType) {
-  return groupType === "SESSION" && pricingType === "MONTH_BASED" ? "SESSION_BASED" : pricingType;
+  // a per-session group has no months and no blocks: each session is paid
+  return groupType === "SESSION" && ["MONTH_BASED", "BLOCK_HOURS", "BLOCK_SESSIONS"].includes(pricingType) ? "SESSION_BASED" : pricingType;
 }
 
 function canDeleteClass(classRow) {
@@ -221,6 +234,7 @@ export async function createClass(req, res) {
     schedule,
     group_type,
     auto_billing,
+    block_size,
   } = req.body;
   const groupType = normalizeGroupType(group_type);
   const normalizedPricingType = pricingForType(groupType, normalizePricingType(pricing_type));
@@ -229,6 +243,12 @@ export async function createClass(req, res) {
       success: false,
       message: "يرجى ملء كافة بيانات القسم الإلزامية / Required fields missing",
     });
+  }
+  let blockSize;
+  try {
+    blockSize = normalizeBlockSize(normalizedPricingType, block_size);
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
   }
 
   try {
@@ -242,8 +262,8 @@ export async function createClass(req, res) {
 
     const result = await query(
       `
-      INSERT INTO classes (matricule, academic_year_id, academic_track_id, name, grade_level, section, capacity, pricing_type, pricing_value, group_type, auto_billing, schedule_info, homeroom_teacher_id, subject_id, classroom, status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO classes (matricule, academic_year_id, academic_track_id, name, grade_level, section, capacity, pricing_type, pricing_value, block_size, group_type, auto_billing, schedule_info, homeroom_teacher_id, subject_id, classroom, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
       [
         matricule,
@@ -255,6 +275,7 @@ export async function createClass(req, res) {
         capacity || 30,
         normalizedPricingType,
         pricing_value || 0,
+        blockSize,
         groupType,
         auto_billing === false || auto_billing === 0 || auto_billing === "0" ? 0 : 1,
         schedule_info || null,
@@ -307,6 +328,7 @@ export async function updateClass(req, res) {
     schedule,
     group_type,
     auto_billing,
+    block_size,
   } = req.body;
 
   try {
@@ -333,6 +355,8 @@ export async function updateClass(req, res) {
       }
     }
 
+    const blockSize = normalizeBlockSize(normalizedPricingType, block_size ?? existingClass.block_size);
+
     const nextStatus = validateClassStatusTransition(
       existingClass.status,
       status ?? existingClass.status,
@@ -341,7 +365,7 @@ export async function updateClass(req, res) {
     await query(
       `
       UPDATE classes 
-      SET name = ?, grade_level = ?, section = ?, capacity = ?, pricing_type = ?, pricing_value = ?, group_type = ?, auto_billing = ?, schedule_info = ?, homeroom_teacher_id = ?, subject_id = ?, classroom = ?, status = ?
+      SET name = ?, grade_level = ?, section = ?, capacity = ?, pricing_type = ?, pricing_value = ?, block_size = ?, group_type = ?, auto_billing = ?, schedule_info = ?, homeroom_teacher_id = ?, subject_id = ?, classroom = ?, status = ?
       WHERE id = ?
     `,
       [
@@ -351,6 +375,7 @@ export async function updateClass(req, res) {
         capacity ?? existingClass.capacity,
         normalizedPricingType,
         pricing_value ?? existingClass.pricing_value ?? 0,
+        blockSize,
         groupType,
         auto_billing !== undefined ? (auto_billing === true || auto_billing === 1 || auto_billing === "1" ? 1 : 0) : existingClass.auto_billing ?? 0,
         schedule_info ?? existingClass.schedule_info ?? null,

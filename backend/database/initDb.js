@@ -68,10 +68,20 @@ export async function initializeDatabase() {
     console.log(`[INIT-DB] Selected database '${database}' on port ${chosenPort}`);
 
     const schemaSqlPath = path.join(__dirname, 'schema.sql');
-    const schemaSql = fs.readFileSync(schemaSqlPath, 'utf8');
+    // The file names a database of its own (CREATE DATABASE / USE alnour_erp_db): drop those
+    // statements so the tables are created in the database chosen above (DB_NAME).
+    const schemaSql = fs.readFileSync(schemaSqlPath, 'utf8')
+      .replace(/^\s*CREATE DATABASE[^;]*;/im, '')
+      .replace(/^\s*USE\s+[^;]*;/gim, '');
 
     console.log('[INIT-DB] Executing schema DDL statements...');
-    await connection.query(schemaSql);
+    // some tables reference tables defined further down the file (payments -> financial_accounts)
+    await connection.query('SET FOREIGN_KEY_CHECKS = 0');
+    try {
+      await connection.query(schemaSql);
+    } finally {
+      await connection.query('SET FOREIGN_KEY_CHECKS = 1');
+    }
     console.log('[INIT-DB] Schema applied successfully.');
 
     // Seed initial data

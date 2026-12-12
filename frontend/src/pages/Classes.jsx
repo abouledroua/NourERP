@@ -32,7 +32,12 @@ const PRICING_PRESETS = {
   MONTH_BASED: 2000,
   SESSION_BASED: 1500,
   HOUR_BASED: 500,
+  BLOCK_HOURS: 3000,
+  BLOCK_SESSIONS: 3000,
 };
+// default size of a block: 8 hours / 4 sessions
+const BLOCK_SIZE_PRESETS = { BLOCK_HOURS: 8, BLOCK_SESSIONS: 4 };
+const BLOCK_PRICING = ['BLOCK_HOURS', 'BLOCK_SESSIONS'];
 
 const normalizePricingType = (value) => {
   switch (value) {
@@ -45,6 +50,8 @@ const normalizePricingType = (value) => {
     case 'MONTH_BASED':
     case 'SESSION_BASED':
     case 'HOUR_BASED':
+    case 'BLOCK_HOURS':
+    case 'BLOCK_SESSIONS':
       return value;
     default:
       return 'MONTH_BASED';
@@ -312,7 +319,8 @@ export default function Classes() {
     setter((prev) => ({
       ...prev,
       pricing_type: normalizedType,
-      pricing_value: getPricingPreset(normalizedType)
+      pricing_value: getPricingPreset(normalizedType),
+      block_size: BLOCK_SIZE_PRESETS[normalizedType] ?? null
     }));
   };
 
@@ -1103,7 +1111,7 @@ export default function Classes() {
                     onClick={() => setNewClass(prev => ({
                       ...prev,
                       group_type: gt,
-                      ...(gt === 'SESSION' && prev.pricing_type === 'MONTH_BASED' ? { pricing_type: 'SESSION_BASED', pricing_value: getPricingPreset('SESSION_BASED') } : {})
+                      ...(gt === 'SESSION' && (prev.pricing_type === 'MONTH_BASED' || BLOCK_PRICING.includes(prev.pricing_type)) ? { pricing_type: 'SESSION_BASED', pricing_value: getPricingPreset('SESSION_BASED'), block_size: null } : {})
                     }))}
                     className={`py-2 rounded-lg font-bold ${newClass.group_type === gt ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'}`}
                   >
@@ -1130,7 +1138,11 @@ export default function Classes() {
                 value={newClass.pricing_type}
                 onChange={e => handlePricingTypeChange(setNewClass, e.target.value)}
                 options={[
-                  ...(newClass.group_type === 'SESSION' ? [] : [{ value: 'MONTH_BASED', label: t('classes.pricing_monthly') }]),
+                  ...(newClass.group_type === 'SESSION' ? [] : [
+                    { value: 'MONTH_BASED', label: t('classes.pricing_monthly') },
+                    { value: 'BLOCK_HOURS', label: t('groups.pricing_block_hours') },
+                    { value: 'BLOCK_SESSIONS', label: t('groups.pricing_block_sessions') },
+                  ]),
                   { value: 'SESSION_BASED', label: t('classes.pricing_session') },
                   { value: 'HOUR_BASED', label: t('classes.pricing_hourly') }
                 ]}
@@ -1147,6 +1159,17 @@ export default function Classes() {
               />
             </div>
           </div>
+            {(newClass.pricing_type === 'BLOCK_HOURS' || newClass.pricing_type === 'BLOCK_SESSIONS') && (
+              <div className="p-3 rounded-xl bg-sky-50 border border-sky-100">
+                <label className="block font-bold text-slate-700 mb-1">
+                  {t(newClass.pricing_type === 'BLOCK_HOURS' ? 'groups.block_size_hours' : 'groups.block_size_sessions')} *
+                </label>
+                <input type="number" min="0.5" step="0.5" required value={newClass.block_size ?? ''}
+                  onChange={e => setNewClass(prev => ({ ...prev, block_size: e.target.value }))}
+                  className="w-full sm:w-40 bg-white border border-slate-200 rounded-xl p-2.5 font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+                <p className="text-[10px] text-slate-500 mt-1">{t('groups.block_hint')}</p>
+              </div>
+            )}
 
           {newClass.group_type !== 'SESSION' && (
           <div>

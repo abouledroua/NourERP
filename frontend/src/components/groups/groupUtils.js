@@ -42,4 +42,31 @@ export const studentName = (s, lang) => (lang === 'ar'
   ? `${s.first_name_ar || ''} ${s.last_name_ar || ''}`.trim()
   : `${s.first_name_en || s.first_name_ar || ''} ${s.last_name_en || s.last_name_ar || ''}`.trim()) || '-';
 
-export const PRICE_UNIT_KEY = { MONTH_BASED: 'groups.per_month', SESSION_BASED: 'groups.per_session', HOUR_BASED: 'groups.per_hour' };
+export const PRICE_UNIT_KEY = {
+  MONTH_BASED: 'groups.per_month', SESSION_BASED: 'groups.per_session', HOUR_BASED: 'groups.per_hour',
+  BLOCK_HOURS: 'groups.per_block', BLOCK_SESSIONS: 'groups.per_block',
+};
+
+// Groups billed by block: one price for every N hours (BLOCK_HOURS) or N sessions (BLOCK_SESSIONS)
+export const isBlockPricing = (pricingType) => pricingType === 'BLOCK_HOURS' || pricingType === 'BLOCK_SESSIONS';
+export const isBlockKey = (key) => /^B\d{6}$/.test(String(key || ''));
+export const blockNo = (key) => Number(String(key || '').slice(1)) || 0;
+
+// "8 h" / "4 sessions": the size of a block
+export function blockSizeLabel(pricingType, size, t) {
+  if (!size) return '';
+  return pricingType === 'BLOCK_SESSIONS'
+    ? t('groups.sessions_count', { n: hoursLabel(size) })
+    : `${hoursLabel(size)} ${t('groups.hours_short')}`;
+}
+
+// A period of a group: a month ("December 2026") or a block ("Block 12 · 05/01 → 02/02").
+// `meta` (optional) carries the block's start_date / end_date / opened_on.
+export function periodLabel(key, lang, t, meta = null) {
+  if (!isBlockKey(key)) return monthLabel(key, lang);
+  const base = t('groups.block_n', { n: blockNo(key) });
+  const start = meta?.start_date || meta?.block_start || meta?.opened_on;
+  const end = meta?.end_date || meta?.block_end;
+  if (!start) return base;
+  return `${base} · ${shortDate(start)} → ${end ? shortDate(end) : '…'}`;
+}

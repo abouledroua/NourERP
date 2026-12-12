@@ -1,7 +1,10 @@
 // Groups: types, membership history, monthly lists and dated sessions.
 //
 // Group types (classes.group_type)
-//   REGULAR : fixed weekly timetable; billed by month, by session or by hour (classes.pricing_type)
+//   REGULAR : fixed weekly timetable; billed (classes.pricing_type) by month, by session, by hour,
+//             or by block: BLOCK_HOURS / BLOCK_SESSIONS = one price for every `block_size` hours /
+//             sessions studied. A block ends at the session that reaches its size (extra hours are
+//             dropped) and the next block opens at once; a block may run across several months.
 //   SESSION : sessions are scheduled one by one on dates (group_sessions); each session is billed,
 //             by session or by hour; there are no months in its billing
 //
@@ -11,8 +14,15 @@
 //   group_month_students    : the students of that month with their status (ACTIVE / STOPPED /
 //                             TRANSFERRED), how they arrived (carried, joined, rejoined, transferred in)
 //                             and, when they left, the date, reason and destination group.
-// At the end of a month every group that is not stopped or archived gets the next month's list and
-// every student still ACTIVE is carried into it. student_enrollments stays the "current state" used
+// Periods: group_months holds one row per period of a group. A period is a calendar month
+// (period_type MONTH, key 'YYYY-MM') or, for groups billed by block, a numbered block (period_type
+// BLOCK, key 'B000012' = block 12, with its start / end dates and how many hours or sessions are done).
+// The `month` columns of group_months / group_month_students / student_charges.period_month hold that key.
+// At the end of a month (or of a block) every group that is not stopped or archived gets the next
+// period's list and every student still ACTIVE is carried into it.
+// Reductions apply to the student's first period only (group_month_students.first_reduction, on the
+// row of the period they joined); a lasting discount is a lower price for the student
+// (student_enrollments.payment_amount). student_enrollments stays the "current state" used
 // by the rest of the app (ACTIVE = in the group now).
 import { query } from '../config/db.js';
 
@@ -67,6 +77,17 @@ export async function ensureGroupTables() {
     await query(`ALTER TABLE student_enrollments MODIFY enrollment_status
       ENUM('ACTIVE', 'PROMOTED', 'RETAINED', 'TRANSFERRED', 'GRADUATED', 'STOPPED') DEFAULT 'ACTIVE'`);
     console.log("[STARTUP-CHECK] Added 'STOPPED' to student_enrollments.enrollment_status.");
+  }
+  const pt = await hasColumn('classes', 'pricing_type');
+  if (pt && !String(pt.Type).includes("'BLOCK_HOURS'")) {
+    await query(`ALTER TABLE classes MODIFY pricing_type
+      ENUM('MONTH_BASED', 'SESSION_BASED', 'HOUR_BASED', 'BLOCK_HOURS', 'BLOCK_SESSIONS') DEFAULT 'MONTH_BASED'`);
+    console.log("[STARTUP-CHECK] Added block billing types to classes.pricing_type.");
+  }
+  if (!(await hasColumn('classes', 'block_size'))) {
+    // hours (BLOCK_HOURS) or sessions (BLOCK_SESSIONS) in one paid block
+    await query('ALTER TABLE classes ADD COLUMN block_size DECIMAL(6,2) NULL AFTER pricing_value');
+    console.log("[STARTUP-CHECK] Added column 'block_size' to 'classes'.");
   }
   if (!(await hasColumn('payments', 'is_group_payment'))) {
     // receipts paid against group charges (their debt lives in student_charges, not remaining_debt)
@@ -186,6 +207,39 @@ export async function ensureGroupTables() {
       INDEX idx_alloc_payment (payment_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
 
+  // ---- blocks and first-period reductions
+  if (!(await hasColumn('group_months', 'period_type'))) {
+    await query(`ALTER TABLE group_months
+      ADD COLUMN period_type ENUM('MONTH', 'BLOCK') NOT NULL DEFAULT 'MONTH' AFTER month,
+      ADD COLUMN block_no INT NULL AFTER period_type,
+      ADD COLUMN opened_on DATE NULL AFTER block_no,
+      ADD COLUMN start_date DATE NULL AFTER opened_on,
+      ADD COLUMN end_date DATE NULL AFTER start_date,
+      ADD COLUMN block_size DECIMAL(6,2) NULL AFTER end_date,
+      ADD COLUMN block_done DECIMAL(7,2) NOT NULL DEFAULT 0 AFTER block_size`);
+    console.log("[STARTUP-CHECK] Added block columns to 'group_months'.");
+  }
+  if (!(await hasColumn('group_month_students', 'first_reduction'))) {
+    await query('ALTER TABLE group_month_students ADD COLUMN first_reduction DECIMAL(10,2) NOT NULL DEFAULT 0 AFTER to_class_id');
+    console.log("[STARTUP-CHECK] Added column 'first_reduction' to 'group_month_students'.");
+  }
+  if (!(await hasColumn('group_sessions', 'period_key'))) {
+    // the block a held session was counted in
+    await query('ALTER TABLE group_sessions ADD COLUMN period_key CHAR(7) NULL AFTER charged_at, ADD INDEX idx_gs_period (class_id, period_key)');
+    console.log("[STARTUP-CHECK] Added column 'period_key' to 'group_sessions'.");
+  }
+  // attendance: one mark per student, group and day (a student can have two groups the same day)
+  const attKey = await query("SHOW INDEX FROM attendance WHERE Key_name = 'uk_student_date'");
+  if (attKey.length === 2) {
+    await query('ALTER TABLE attendance DROP INDEX uk_student_date, ADD UNIQUE KEY uk_student_date (student_id, date, class_id)');
+    console.log("[STARTUP-CHECK] Attendance is now kept per student, group and day.");
+  }
+  const ct = await hasColumn('student_charges', 'charge_type');
+  if (ct && !String(ct.Type).includes("'BLOCK'")) {
+    await query("ALTER TABLE student_charges MODIFY charge_type ENUM('MONTH', 'SESSION', 'BLOCK') NOT NULL");
+    console.log("[STARTUP-CHECK] Added 'BLOCK' to student_charges.charge_type.");
+  }
+
   await ensureBillingStart();
 }
 
@@ -208,15 +262,71 @@ export async function getBillingStart() {
   return isMonth(v) ? v : addMonths(currentMonth(), 1);
 }
 
-// ---------------------------------------------------------------- monthly lists
+// ---------------------------------------------------------------- periods (months / blocks)
 const RUNNING = ['ACTIVE', 'PENDING'];
+const TOL = 0.005;
+export const BLOCK_TYPES = ['BLOCK_HOURS', 'BLOCK_SESSIONS'];
+export const isBlockPricing = (pricingType) => BLOCK_TYPES.includes(pricingType);
+export const blockKey = (n) => `B${String(n).padStart(6, '0')}`;
+export const isBlockKey = (v) => /^B\d{6}$/.test(String(v || ''));
+export const isPeriodKey = (v) => isMonth(v) || isBlockKey(v);
+export const BLOCK_NOT_OPEN_DUE = '2099-12-31'; // due date of a block paid in advance, until it opens
+
+async function groupInfo(classId) {
+  const [c] = await query('SELECT id, status, pricing_type, block_size FROM classes WHERE id = ?', [classId]);
+  return c || null;
+}
 
 async function openMonth(classId, month) {
   await query(
-    `INSERT INTO group_months (class_id, month, status) VALUES (?, ?, ?)
+    `INSERT INTO group_months (class_id, month, period_type, status) VALUES (?, ?, 'MONTH', ?)
      ON DUPLICATE KEY UPDATE id = id`,
     [classId, month, month < currentMonth() ? 'CLOSED' : 'OPEN']
   );
+}
+
+async function openBlock(classId, no, openedOn, size) {
+  await query(
+    `INSERT INTO group_months (class_id, month, period_type, block_no, opened_on, block_size, status)
+     VALUES (?, ?, 'BLOCK', ?, ?, ?, 'OPEN') ON DUPLICATE KEY UPDATE id = id`,
+    [classId, blockKey(no), no, openedOn, size]
+  );
+}
+
+async function blocksOf(classId) {
+  return query(
+    `SELECT month, block_no, status, opened_on, start_date, end_date, block_size, block_done
+     FROM group_months WHERE class_id = ? AND period_type = 'BLOCK' ORDER BY block_no`,
+    [classId]
+  );
+}
+
+// The block a date falls in: the last block that had started on that date (a block not started yet
+// begins the day after the previous one ended)
+function blockForDate(blocks, date) {
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    const b = blocks[i];
+    const from = String(b.start_date || b.opened_on || blocks[i - 1]?.end_date || '0000-00-00').slice(0, 10);
+    if (from <= date) return b;
+  }
+  return blocks[0] || null;
+}
+
+// The current period of a group (this month, or its open block)
+export async function currentPeriod(classId) {
+  const cls = await groupInfo(classId);
+  if (!cls || !isBlockPricing(cls.pricing_type)) return currentMonth();
+  const blocks = await blocksOf(classId);
+  return blocks.length ? blocks[blocks.length - 1].month : blockKey(1);
+}
+
+// The period of a group a date belongs to (its month, or the block running on that date)
+export async function periodOfDate(classId, date) {
+  const cls = await groupInfo(classId);
+  if (!cls || !isBlockPricing(cls.pricing_type)) return monthOf(date);
+  const blocks = await blocksOf(classId);
+  const b = blockForDate(blocks, String(date).slice(0, 10));
+  return b ? b.month : blockKey(1);
 }
 
 // Students in the group now (student_enrollments ACTIVE or current_class_id)
@@ -234,12 +344,12 @@ async function currentMembers(classId) {
 }
 
 // First list of a group (when this feature starts, or a new group): today's members
-async function bootstrapGroup(classId, month) {
-  await openMonth(classId, month);
+async function bootstrapGroup(classId, month, { block = false } = {}) {
+  if (!block) await openMonth(classId, month);
   const members = await currentMembers(classId);
   for (const m of members) {
     const since = m.since ? String(m.since).slice(0, 10) : null;
-    const joinedThisMonth = since && monthOf(since) === month;
+    const joinedThisMonth = !block && since && monthOf(since) === month;
     await query(
       `INSERT IGNORE INTO group_month_students (class_id, month, student_id, status, join_type, joined_date)
        VALUES (?, ?, ?, 'ACTIVE', ?, ?)`,
@@ -256,9 +366,9 @@ async function bootstrapGroup(classId, month) {
   }
 }
 
-// Copy the ACTIVE students of `fromMonth` into `toMonth`
+// Copy the ACTIVE students of period `fromMonth` into period `toMonth` (a block is opened beforehand)
 async function carryOver(classId, fromMonth, toMonth) {
-  await openMonth(classId, toMonth);
+  if (isMonth(toMonth)) await openMonth(classId, toMonth);
   await query(
     `INSERT IGNORE INTO group_month_students (class_id, month, student_id, status, join_type)
      SELECT class_id, ?, student_id, 'ACTIVE', 'CARRIED'
@@ -267,13 +377,40 @@ async function carryOver(classId, fromMonth, toMonth) {
   );
 }
 
-// Make sure a running group has its list for the current month (and every month since its
-// last list: catches up when the server was off over a month change)
+// A group billed by block has an open block (the first one opens today, with the current members;
+// a group that was billed by month carries its last month's students into it)
+async function ensureOpenBlock(cls) {
+  const blocks = await blocksOf(cls.id);
+  if (blocks.length) {
+    const last = blocks[blocks.length - 1];
+    if (last.status === 'OPEN') return last.month;
+    // last block closed without a next one (e.g. the group was stopped): open the next one
+    await openBlock(cls.id, last.block_no + 1, today(), cls.block_size);
+    await carryOver(cls.id, last.month, blockKey(last.block_no + 1));
+    return blockKey(last.block_no + 1);
+  }
+  await openBlock(cls.id, 1, today(), cls.block_size);
+  const [lastMonth] = await query("SELECT month FROM group_months WHERE class_id = ? AND period_type = 'MONTH' ORDER BY month DESC LIMIT 1", [cls.id]);
+  if (lastMonth) await carryOver(cls.id, lastMonth.month, blockKey(1));
+  else await bootstrapGroup(cls.id, blockKey(1), { block: true });
+  return blockKey(1);
+}
+
+// Make sure a running group has its list for the current period: this month (and every month since
+// its last list: catches up when the server was off over a month change), or its open block
 export async function ensureCurrentMonth(classId, { resume = false } = {}) {
+  const cls = await groupInfo(classId);
+  if (cls && isBlockPricing(cls.pricing_type)) {
+    await ensureOpenBlock(cls);
+    return;
+  }
   const cur = currentMonth();
-  const [last] = await query('SELECT month FROM group_months WHERE class_id = ? ORDER BY month DESC LIMIT 1', [classId]);
+  const [last] = await query("SELECT month FROM group_months WHERE class_id = ? AND period_type = 'MONTH' ORDER BY month DESC LIMIT 1", [classId]);
   if (!last) {
-    await bootstrapGroup(classId, cur);
+    // a group billed by block before: its last block's students start the month
+    const [lastBlock] = await query("SELECT month FROM group_months WHERE class_id = ? AND period_type = 'BLOCK' ORDER BY block_no DESC LIMIT 1", [classId]);
+    if (lastBlock) await carryOver(classId, lastBlock.month, cur);
+    else await bootstrapGroup(classId, cur);
     return;
   }
   if (last.month >= cur) return;
@@ -291,9 +428,88 @@ export async function ensureCurrentMonth(classId, { resume = false } = {}) {
 
 export async function runMonthlyRollover() {
   const cur = currentMonth();
-  await query("UPDATE group_months SET status = 'CLOSED', closed_at = NOW() WHERE status = 'OPEN' AND month < ?", [cur]);
+  await query("UPDATE group_months SET status = 'CLOSED', closed_at = NOW() WHERE status = 'OPEN' AND period_type = 'MONTH' AND month < ?", [cur]);
   const groups = await query(`SELECT id FROM classes WHERE status IN (${RUNNING.map(() => '?').join(',')})`, RUNNING);
   for (const g of groups) await ensureCurrentMonth(g.id);
+}
+
+// ---------------------------------------------------------------- blocks
+// Count the held sessions of a group billed by block (date reached, not cancelled) into its open
+// block, in date order. The session that reaches the block size closes the block (extra hours are
+// dropped) and the next block opens with the ACTIVE students carried.
+export async function advanceBlocks(classId) {
+  const cls = await groupInfo(classId);
+  if (!cls || !isBlockPricing(cls.pricing_type)) return;
+  await ensureOpenBlock(cls);
+  const sessions = await query(
+    `SELECT id, session_date, hours FROM group_sessions
+     WHERE class_id = ? AND period_key IS NULL AND status <> 'CANCELLED' AND session_date <= CURDATE()
+     ORDER BY session_date, start_time, id`,
+    [classId]
+  );
+  const openBlockRow = async () => (await query(
+    "SELECT * FROM group_months WHERE class_id = ? AND period_type = 'BLOCK' AND status = 'OPEN' ORDER BY block_no DESC LIMIT 1",
+    [classId]
+  ))[0];
+  for (const s of sessions) {
+    let blk = await openBlockRow();
+    const date = String(s.session_date).slice(0, 10);
+    // an open block that is already full (block size lowered, data copied from the old app):
+    // it ends at its last session and this session starts the next block
+    const fullSize = Number(blk.block_size || cls.block_size || 0);
+    if (fullSize > 0 && Number(blk.block_done) + TOL >= fullSize) {
+      const [last] = await query(
+        "SELECT MAX(session_date) d FROM group_sessions WHERE class_id = ? AND period_key = ? AND status <> 'CANCELLED'",
+        [classId, blk.month]
+      );
+      const end = String(last?.d || blk.start_date || blk.opened_on || date).slice(0, 10);
+      await query("UPDATE group_months SET end_date = ?, status = 'CLOSED', closed_at = NOW() WHERE id = ?", [end, blk.id]);
+      await openBlock(classId, blk.block_no + 1, date, cls.block_size);
+      await carryOver(classId, blk.month, blockKey(blk.block_no + 1));
+      blk = await openBlockRow();
+    }
+    const units = cls.pricing_type === 'BLOCK_HOURS' ? Number(s.hours || 0) : 1;
+    const done = Math.round((Number(blk.block_done) + units) * 100) / 100;
+    const size = Number(blk.block_size || cls.block_size || 0);
+    await query("UPDATE group_sessions SET period_key = ?, status = IF(status = 'PLANNED', 'DONE', status) WHERE id = ?", [blk.month, s.id]);
+    if (size > 0 && done + TOL >= size) {
+      await query(
+        `UPDATE group_months SET block_done = ?, start_date = COALESCE(start_date, ?), end_date = ?, status = 'CLOSED', closed_at = NOW()
+         WHERE id = ?`,
+        [done, date, date, blk.id]
+      );
+      await openBlock(classId, blk.block_no + 1, date, cls.block_size);
+      await carryOver(classId, blk.month, blockKey(blk.block_no + 1));
+    } else {
+      await query('UPDATE group_months SET block_done = ?, start_date = COALESCE(start_date, ?) WHERE id = ?', [done, date, blk.id]);
+    }
+  }
+}
+
+// A session cancelled (or moved to a later date) after it was counted: an open block gives it back
+export async function uncountSession(sessionId) {
+  const [s] = await query('SELECT id, class_id, period_key FROM group_sessions WHERE id = ?', [sessionId]);
+  if (!s?.period_key) return;
+  const [blk] = await query("SELECT id, status FROM group_months WHERE class_id = ? AND month = ?", [s.class_id, s.period_key]);
+  if (!blk || blk.status !== 'OPEN') return; // a closed block stays as it was paid
+  await query('UPDATE group_sessions SET period_key = NULL WHERE id = ?', [s.id]);
+  const cls = await groupInfo(s.class_id);
+  await query(
+    `UPDATE group_months gm SET gm.block_done = (
+       SELECT IFNULL(${cls.pricing_type === 'BLOCK_HOURS' ? 'SUM(gs.hours)' : 'COUNT(*)'}, 0) FROM group_sessions gs
+       WHERE gs.class_id = ? AND gs.period_key = gm.month AND gs.status <> 'CANCELLED'),
+     gm.start_date = (SELECT MIN(gs.session_date) FROM group_sessions gs WHERE gs.class_id = ? AND gs.period_key = gm.month AND gs.status <> 'CANCELLED')
+     WHERE gm.id = ?`,
+    [s.class_id, s.class_id, blk.id]
+  );
+}
+
+export async function advanceAllBlocks() {
+  const groups = await query(
+    `SELECT id FROM classes WHERE status IN (${RUNNING.map(() => '?').join(',')}) AND pricing_type IN ('BLOCK_HOURS', 'BLOCK_SESSIONS')`,
+    RUNNING
+  );
+  for (const g of groups) await advanceBlocks(g.id);
 }
 
 // ---------------------------------------------------------------- membership changes
@@ -302,18 +518,18 @@ async function monthRow(classId, month, studentId) {
   return row || null;
 }
 
-async function setEnrollment(studentId, classId, status, { paymentAmount, reduction, remarks } = {}) {
+// The student's own price in the group (payment_amount; 0 = the group's price). The enrollment's
+// reduction column is no longer used: reductions belong to the first period only.
+async function setEnrollment(studentId, classId, status, { paymentAmount, remarks } = {}) {
   const [cls] = await query('SELECT academic_year_id FROM classes WHERE id = ?', [classId]);
   if (!cls) throw new Error('الفوج غير موجود / Class not found');
   await query(
     `INSERT INTO student_enrollments (student_id, class_id, academic_year_id, enrollment_status, payment_amount, reduction, remarks)
-     VALUES (?, ?, ?, ?, ?, ?, ?)
+     VALUES (?, ?, ?, ?, ?, 0, ?)
      ON DUPLICATE KEY UPDATE enrollment_status = VALUES(enrollment_status),
        payment_amount = COALESCE(?, payment_amount),
-       reduction = COALESCE(?, reduction),
        remarks = COALESCE(VALUES(remarks), remarks)`,
-    [studentId, classId, cls.academic_year_id, status, paymentAmount ?? 0, reduction ?? 0, remarks || null,
-      paymentAmount ?? null, reduction ?? null]
+    [studentId, classId, cls.academic_year_id, status, paymentAmount ?? 0, remarks || null, paymentAmount ?? null]
   );
 }
 
@@ -343,42 +559,44 @@ export async function addMember(studentId, classId, {
   date, userId = null, note = null, fromClassId = null, paymentAmount, reduction, remarks
 } = {}) {
   const d = dateOrToday(date);
-  const m = monthOf(d);
   await ensureCurrentMonth(classId);
+  const m = await periodOfDate(classId, d);
+  const firstReduction = Math.max(0, Number(reduction || 0));
   if (await isActiveMember(studentId, classId)) {
     // already in the group: only update the price / remarks
-    await setEnrollment(studentId, classId, 'ACTIVE', { paymentAmount, reduction, remarks });
+    await setEnrollment(studentId, classId, 'ACTIVE', { paymentAmount, remarks });
     return { eventType: null };
   }
 
   const [before] = await query('SELECT id FROM group_membership_events WHERE student_id = ? AND class_id = ? LIMIT 1', [studentId, classId]);
   const eventType = fromClassId ? 'TRANSFERRED_IN' : (before ? 'REJOINED' : 'JOINED');
 
-  await setEnrollment(studentId, classId, 'ACTIVE', { paymentAmount, reduction, remarks });
+  await setEnrollment(studentId, classId, 'ACTIVE', { paymentAmount, remarks });
   await query('UPDATE students SET current_class_id = COALESCE(current_class_id, ?) WHERE id = ?', [classId, studentId]);
 
-  await openMonth(classId, m);
+  if (isMonth(m)) await openMonth(classId, m);
   const existing = await monthRow(classId, m, studentId);
   if (existing) {
-    // left earlier this month and came back: one row, both events (left fields kept for history)
+    // left earlier this period and came back: one row, both events (left fields kept for history)
     await query(
-      `UPDATE group_month_students SET status = 'ACTIVE', join_type = ?, joined_date = ?, from_class_id = COALESCE(?, from_class_id)
-       WHERE id = ?`,
-      [eventType, d, fromClassId, existing.id]
+      `UPDATE group_month_students SET status = 'ACTIVE', join_type = ?, joined_date = ?, from_class_id = COALESCE(?, from_class_id),
+         first_reduction = ? WHERE id = ?`,
+      [eventType, d, fromClassId, firstReduction, existing.id]
     );
   } else {
     await query(
-      `INSERT INTO group_month_students (class_id, month, student_id, status, join_type, joined_date, from_class_id)
-       VALUES (?, ?, ?, 'ACTIVE', ?, ?, ?)`,
-      [classId, m, studentId, eventType, d, fromClassId]
+      `INSERT INTO group_month_students (class_id, month, student_id, status, join_type, joined_date, from_class_id, first_reduction)
+       VALUES (?, ?, ?, 'ACTIVE', ?, ?, ?, ?)`,
+      [classId, m, studentId, eventType, d, fromClassId, firstReduction]
     );
   }
-  // back-dated join: the student is also in the lists of the following months
-  const cur = currentMonth();
-  if (m < cur) {
-    for (const later of monthsBetween(addMonths(m, 1), cur)) {
-      const [gm] = await query('SELECT id FROM group_months WHERE class_id = ? AND month = ?', [classId, later]);
-      if (!gm) continue;
+  // back-dated join: the student is also in the lists of the following periods
+  {
+    const laterPeriods = await query(
+      'SELECT month FROM group_months WHERE class_id = ? AND period_type = ? AND month > ? ORDER BY month',
+      [classId, isBlockKey(m) ? 'BLOCK' : 'MONTH', m]
+    );
+    for (const { month: later } of laterPeriods) {
       await query(
         `INSERT INTO group_month_students (class_id, month, student_id, status, join_type) VALUES (?, ?, ?, 'ACTIVE', 'CARRIED')
          ON DUPLICATE KEY UPDATE status = IF(left_date IS NULL, 'ACTIVE', status)`,
@@ -387,10 +605,10 @@ export async function addMember(studentId, classId, {
     }
   }
 
-  // a month charge cancelled when the student left this month comes back (if nothing was paid on it)
+  // a month / block charge cancelled when the student left comes back (if nothing was paid on it)
   await query(
     `UPDATE student_charges sc SET sc.status = 'ACTIVE', sc.cancel_reason = NULL, sc.cancelled_by = NULL, sc.cancelled_at = NULL
-     WHERE sc.student_id = ? AND sc.class_id = ? AND sc.charge_type = 'MONTH' AND sc.period_month >= ? AND sc.status = 'CANCELLED'
+     WHERE sc.student_id = ? AND sc.class_id = ? AND sc.charge_type IN ('MONTH', 'BLOCK') AND sc.period_month >= ? AND sc.status = 'CANCELLED'
        AND sc.cancel_reason = 'LEFT_GROUP'`,
     [studentId, classId, m]
   );
@@ -408,11 +626,11 @@ export async function removeMember(studentId, classId, {
   date, type = 'STOPPED', reason = 'OTHER', note = null, toClassId = null, userId = null
 } = {}) {
   const d = dateOrToday(date);
-  const m = monthOf(d);
   const status = type === 'TRANSFERRED' ? 'TRANSFERRED' : 'STOPPED';
   const why = LEAVE_REASONS.includes(reason) ? reason : 'OTHER';
   const text = note ? String(note).slice(0, 255) : null;
   await ensureCurrentMonth(classId);
+  const m = await periodOfDate(classId, d);
 
   await query(
     "UPDATE student_enrollments SET enrollment_status = ? WHERE student_id = ? AND class_id = ?",
@@ -423,7 +641,7 @@ export async function removeMember(studentId, classId, {
   if (!enr) await setEnrollment(studentId, classId, status === 'TRANSFERRED' ? 'TRANSFERRED' : 'STOPPED');
   await refreshCurrentClass(studentId, classId);
 
-  await openMonth(classId, m);
+  if (isMonth(m)) await openMonth(classId, m);
   const existing = await monthRow(classId, m, studentId);
   if (existing) {
     await query(
@@ -449,7 +667,7 @@ export async function removeMember(studentId, classId, {
                 JOIN payments p ON p.id = pa.payment_id AND p.voided_at IS NULL GROUP BY pa.charge_id) a ON a.charge_id = sc.id
      SET sc.status = 'CANCELLED', sc.cancel_reason = 'LEFT_GROUP', sc.cancelled_by = ?, sc.cancelled_at = NOW()
      WHERE sc.student_id = ? AND sc.class_id = ? AND sc.status = 'ACTIVE' AND IFNULL(a.paid, 0) = 0
-       AND ((sc.charge_type = 'MONTH' AND sc.period_month > ?) OR (sc.charge_type = 'SESSION' AND sc.due_date > ?))`,
+       AND ((sc.charge_type IN ('MONTH', 'BLOCK') AND sc.period_month > ?) OR (sc.charge_type = 'SESSION' AND sc.due_date > ?))`,
     [userId, studentId, classId, m, d]
   );
 
@@ -469,9 +687,9 @@ export async function transferMember(studentId, fromClassId, toClassId, { date, 
   await addMember(studentId, toClassId, { date, userId, note, fromClassId, paymentAmount, reduction });
 }
 
-// Was the student in the group on `date`? (from that month's list)
+// Was the student in the group on `date`? (from that period's list)
 export async function membersOnDate(classId, date) {
-  const m = monthOf(date);
+  const m = await periodOfDate(classId, date);
   return query(
     `SELECT student_id FROM group_month_students
      WHERE class_id = ? AND month = ?

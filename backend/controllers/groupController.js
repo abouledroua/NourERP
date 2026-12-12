@@ -3,7 +3,8 @@ import { query } from "../config/db.js";
 import { logAudit } from "../middlewares/deviceGuard.js";
 import {
   LEAVE_REASONS, currentMonth, isMonth, isDate, firstDay, lastDay, today,
-  ensureCurrentMonth, addMember, removeMember, transferMember
+  ensureCurrentMonth, addMember, removeMember, transferMember,
+  isPeriodKey, isBlockKey, isBlockPricing, currentPeriod, advanceBlocks, uncountSession
 } from "../services/groupService.js";
 import {
   groupDebtForClassSql, studentBilling, createGroupPayment, cancelCharges,
@@ -26,16 +27,19 @@ export async function listGroupMonths(req, res) {
   try {
     const cls = await loadClass(req.params.id);
     if (["ACTIVE", "PENDING"].includes(cls.status)) await ensureCurrentMonth(cls.id);
+    if (isBlockPricing(cls.pricing_type)) await advanceBlocks(cls.id);
+    // a group billed by block lists its blocks; a group billed otherwise lists its months
     const rows = await query(
-      `SELECT gm.month, gm.status,
+      `SELECT gm.month, gm.status, gm.period_type, gm.block_no, gm.opened_on, gm.start_date, gm.end_date, gm.block_size, gm.block_done,
          SUM(gms.status = 'ACTIVE') AS active_count,
          SUM(gms.status <> 'ACTIVE') AS left_count
        FROM group_months gm
        LEFT JOIN group_month_students gms ON gms.class_id = gm.class_id AND gms.month = gm.month
-       WHERE gm.class_id = ? GROUP BY gm.month, gm.status ORDER BY gm.month DESC`,
-      [cls.id]
+       WHERE gm.class_id = ? AND gm.period_type = ?
+       GROUP BY gm.id ORDER BY gm.month DESC`,
+      [cls.id, isBlockPricing(cls.pricing_type) ? "BLOCK" : "MONTH"]
     );
-    res.json({ success: true, data: rows, current_month: currentMonth() });
+    res.json({ success: true, data: rows, current_month: await currentPeriod(cls.id), period_type: isBlockPricing(cls.pricing_type) ? "BLOCK" : "MONTH" });
   } catch (err) {
     fail(res, err, err.status || 500);
   }
@@ -46,11 +50,19 @@ export async function getGroupMembers(req, res) {
   try {
     const cls = await loadClass(req.params.id);
     if (["ACTIVE", "PENDING"].includes(cls.status)) await ensureCurrentMonth(cls.id);
-    let month = isMonth(req.query.month) ? req.query.month : null;
+    let month = isPeriodKey(req.query.month) ? req.query.month : null;
     if (!month) {
-      const [last] = await query("SELECT month FROM group_months WHERE class_id = ? AND month <= ? ORDER BY month DESC LIMIT 1", [cls.id, currentMonth()]);
-      month = last ? last.month : currentMonth();
+      if (isBlockPricing(cls.pricing_type)) {
+        month = await currentPeriod(cls.id);
+      } else {
+        const [last] = await query("SELECT month FROM group_months WHERE class_id = ? AND period_type = 'MONTH' AND month <= ? ORDER BY month DESC LIMIT 1", [cls.id, currentMonth()]);
+        month = last ? last.month : currentMonth();
+      }
     }
+    // the dates the period covers (a block: from its opening to its end, or today while open)
+    const [gmRow] = await query("SELECT * FROM group_months WHERE class_id = ? AND month = ?", [cls.id, month]);
+    const from = isBlockKey(month) ? String(gmRow?.start_date || gmRow?.opened_on || today()).slice(0, 10) : firstDay(month);
+    const to = isBlockKey(month) ? String(gmRow?.end_date || today()).slice(0, 10) : lastDay(month);
     const rows = await query(
       `SELECT gms.student_id AS id, gms.status AS member_status, gms.join_type, gms.joined_date, gms.left_date,
          gms.leave_reason, gms.leave_note, gms.from_class_id, gms.to_class_id,
@@ -58,7 +70,7 @@ export async function getGroupMembers(req, res) {
          s.matricule, s.first_name_ar, s.last_name_ar, s.first_name_en, s.last_name_en, s.gender, s.photo_url, s.status AS student_status,
          COALESCE((SELECT g.name FROM guardians g JOIN student_guardian_mapping sgm ON g.id = sgm.guardian_id WHERE sgm.student_id = s.id AND sgm.is_primary = 1 ORDER BY g.id LIMIT 1), '') AS parent_name,
          COALESCE((SELECT g.phone FROM guardians g JOIN student_guardian_mapping sgm ON g.id = sgm.guardian_id WHERE sgm.student_id = s.id AND sgm.is_primary = 1 ORDER BY g.id LIMIT 1), '') AS parent_phone,
-         se.payment_amount, se.reduction,
+         se.payment_amount, gms.first_reduction,
          ${groupDebtForClassSql("s.id", "gms.class_id")} AS group_debt,
          (SELECT sc.amount - sc.reduction - IFNULL((SELECT SUM(pa.amount) FROM payment_allocations pa JOIN payments pp ON pp.id = pa.payment_id AND pp.voided_at IS NULL WHERE pa.charge_id = sc.id), 0)
             FROM student_charges sc WHERE sc.student_id = s.id AND sc.class_id = gms.class_id AND sc.period_month = gms.month AND sc.status = 'ACTIVE') AS month_balance,
@@ -73,7 +85,7 @@ export async function getGroupMembers(req, res) {
        LEFT JOIN classes tc ON tc.id = gms.to_class_id
        WHERE gms.class_id = ? AND gms.month = ?
        ORDER BY (gms.status = 'ACTIVE') DESC, s.last_name_ar, s.first_name_ar`,
-      [firstDay(month), lastDay(month), firstDay(month), lastDay(month), cls.id, month]
+      [from, to, from, to, cls.id, month]
     );
     const events = await query(
       `SELECT e.id, e.student_id, e.event_type, e.event_date, e.reason, e.note, e.related_class_id, rc.name AS related_class_name,
@@ -82,22 +94,27 @@ export async function getGroupMembers(req, res) {
        LEFT JOIN classes rc ON rc.id = e.related_class_id
        LEFT JOIN users u ON u.id = e.created_by
        WHERE e.class_id = ? AND e.event_date BETWEEN ? AND ? ORDER BY e.event_date, e.id`,
-      [cls.id, firstDay(month), lastDay(month)]
+      [cls.id, from, to]
     );
     // the student's earlier history in this group (shown in a tooltip on "rejoined")
     const history = await query(
       `SELECT e.student_id, e.event_type, e.event_date, e.reason, e.note, rc.name AS related_class_name
        FROM group_membership_events e LEFT JOIN classes rc ON rc.id = e.related_class_id
        WHERE e.class_id = ? AND e.event_date < ? ORDER BY e.event_date, e.id`,
-      [cls.id, firstDay(month)]
+      [cls.id, from]
     );
     const data = rows.map((r) => ({
       ...r,
       events: events.filter((e) => e.student_id === r.id),
       previous_events: r.join_type === "REJOINED" ? history.filter((e) => e.student_id === r.id) : [],
     }));
-    const [gm] = await query("SELECT status FROM group_months WHERE class_id = ? AND month = ?", [cls.id, month]);
-    res.json({ success: true, month, month_status: gm?.status || null, data });
+    res.json({
+      success: true, month, month_status: gmRow?.status || null, data,
+      period: gmRow ? {
+        type: gmRow.period_type, block_no: gmRow.block_no, opened_on: gmRow.opened_on, start_date: gmRow.start_date,
+        end_date: gmRow.end_date, block_size: gmRow.block_size, block_done: gmRow.block_done,
+      } : null,
+    });
   } catch (err) {
     fail(res, err, err.status || 500);
   }
@@ -325,6 +342,7 @@ export async function updateGroupSession(req, res) {
       const charges = await sessionChargeIds(s.id);
       await cancelCharges(charges, { reason: "SESSION_CANCELLED", userId: req.user?.id });
       await query("UPDATE group_sessions SET status = 'CANCELLED' WHERE id = ?", [s.id]);
+      await uncountSession(s.id); // a block still open gets the hours back
       const students = await query("SELECT DISTINCT student_id FROM student_charges WHERE session_id = ?", [s.id]);
       for (const st of students) await applyCredit(st.student_id);
       await audit(req, "UPDATE", "group_sessions", s.id, { action: "CANCEL", charges: charges.length });
@@ -345,10 +363,12 @@ export async function updateGroupSession(req, res) {
         return res.json({ success: false, code: "CONFLICTS", conflicts: [{ index: 0, date: r.session_date, conflicts }], message: "يوجد تعارض في القاعة أو الأستاذ / Room or teacher clash" });
       }
     }
+    await uncountSession(s.id); // counted again below with its new date / hours
     await query(
       "UPDATE group_sessions SET session_date = ?, start_time = ?, hours = ?, teacher_id = ?, room = ?, notes = ? WHERE id = ?",
       [r.session_date, r.start_time, r.hours, r.teacher_id, r.room, r.notes, s.id]
     );
+    await advanceBlocks(cls.id);
     // unpaid charges follow the new date / hours
     if (s.charged_at) {
       await query(

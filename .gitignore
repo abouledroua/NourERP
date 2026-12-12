@@ -30,3 +30,4 @@ token.txt
 *_dump.sql
 backend/.jwt_secret
 INITIAL_ADMIN_PASSWORD.txt
+import-report/

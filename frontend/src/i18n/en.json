@@ -1772,6 +1772,26 @@
     "extra_hint": "{amount} more than selected: kept as credit and used on the next amount owed.",
     "nothing_selected": "Select what to pay or enter an amount",
     "receipt_done": "Receipt {number} issued",
-    "pay_btn": "Pay"
+    "pay_btn": "Pay",
+    "per_block": "/ block",
+    "block_n": "Block {n}",
+    "students_of_block": "Students of the block",
+    "previous_block": "Previous block",
+    "next_block": "Next block",
+    "closed_block": "Finished block",
+    "block_progress": "{done} of {size} done",
+    "block_payment": "Block payment",
+    "current_block": "current block",
+    "more_blocks": "More blocks",
+    "pricing_block_hours": "By block of hours",
+    "pricing_block_sessions": "By block of sessions",
+    "block_size_hours": "Hours per block",
+    "block_size_sessions": "Sessions per block",
+    "block_hint": "The price is paid for each block. A block ends at the session that reaches this number (extra hours are not carried over) and the next block starts automatically, even in the middle of a month.",
+    "first_reduction": "Reduction (first period only)",
+    "first_reduction_hint": "The reduction applies to the first month only. For a lasting discount, change this student's price.",
+    "first_reduction_hint_block": "The reduction applies to the first block only. For a lasting discount, change this student's price.",
+    "first_period_price": "First period price",
+    "first_block_price": "First block price"
   }
 }

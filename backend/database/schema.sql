@@ -146,7 +146,8 @@ CREATE TABLE IF NOT EXISTS classes (
     grade_level VARCHAR(50) NOT NULL, -- 'KG1', 'KG2', '1AP', '2AP', '1AM', etc.
     section VARCHAR(20) DEFAULT 'A',
     capacity INT DEFAULT 30,
-    pricing_type ENUM('MONTH_BASED', 'SESSION_BASED', 'HOUR_BASED') DEFAULT 'MONTH_BASED',
+    pricing_type ENUM('MONTH_BASED', 'SESSION_BASED', 'HOUR_BASED', 'BLOCK_HOURS', 'BLOCK_SESSIONS') DEFAULT 'MONTH_BASED',
+    block_size DECIMAL(6,2) NULL,
     pricing_value DECIMAL(10,2) DEFAULT 0.00,
     schedule_info TEXT NULL,
     homeroom_teacher_id INT NULL,
@@ -311,7 +312,7 @@ CREATE TABLE IF NOT EXISTS attendance (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
     FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
-    UNIQUE KEY uk_student_date (student_id, date)
+    UNIQUE KEY uk_student_date (student_id, date, class_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS grades (

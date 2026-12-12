@@ -1772,6 +1772,26 @@
     "extra_hint": "{amount} زيادة عن المحدد: يُحفظ كرصيد ويُستعمل في المستحق القادم.",
     "nothing_selected": "اختر ما تريد دفعه أو أدخل مبلغاً",
     "receipt_done": "تم إصدار الوصل {number}",
-    "pay_btn": "دفع"
+    "pay_btn": "دفع",
+    "per_block": "/ دفعة",
+    "block_n": "الدفعة {n}",
+    "students_of_block": "تلاميذ الدفعة",
+    "previous_block": "الدفعة السابقة",
+    "next_block": "الدفعة التالية",
+    "closed_block": "دفعة منتهية",
+    "block_progress": "تم {done} من {size}",
+    "block_payment": "دفع الدفعة",
+    "current_block": "الدفعة الحالية",
+    "more_blocks": "دفعات إضافية",
+    "pricing_block_hours": "بدفعة من الساعات",
+    "pricing_block_sessions": "بدفعة من الحصص",
+    "block_size_hours": "عدد الساعات في كل دفعة",
+    "block_size_sessions": "عدد الحصص في كل دفعة",
+    "block_hint": "يُدفع السعر عن كل دفعة. تنتهي الدفعة عند الحصة التي تبلغ هذا العدد (الساعات الزائدة لا تُرحّل) وتبدأ الدفعة التالية تلقائياً ولو في منتصف الشهر.",
+    "first_reduction": "التخفيض (الفترة الأولى فقط)",
+    "first_reduction_hint": "التخفيض يُطبق على الشهر الأول فقط. لتخفيض دائم، غيّر سعر هذا التلميذ.",
+    "first_reduction_hint_block": "التخفيض يُطبق على الدفعة الأولى فقط. لتخفيض دائم، غيّر سعر هذا التلميذ.",
+    "first_period_price": "سعر الفترة الأولى",
+    "first_block_price": "سعر الدفعة الأولى"
   }
 }

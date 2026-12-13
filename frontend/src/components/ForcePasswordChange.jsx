@@ -22,7 +22,7 @@ export default function ForcePasswordChange() {
   const submit = async (e) => {
     e.preventDefault();
     setError('');
-    if (next.length < 8) return setError(t('force_pw.too_short'));
+    if (next.length < 6) return setError(t('force_pw.too_short'));
     if (next !== confirm) return setError(t('force_pw.mismatch'));
     if (next === current) return setError(t('force_pw.same'));
     try {

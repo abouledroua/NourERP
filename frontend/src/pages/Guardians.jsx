@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/UIFeedbackContext';
@@ -8,6 +8,10 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
+import ListPager from '../components/ListPager';
+import usePageSize from '../hooks/usePageSize';
+import useSessionState from '../hooks/useSessionState';
+import useTableSort from '../hooks/useTableSort';
 import { formatNumber } from '../utils/formatters';
 
 export default function Guardians() {
@@ -17,7 +21,7 @@ export default function Guardians() {
   const navigate = useNavigate();
   const [guardians, setGuardians] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useSessionState('guardians.search', ''); // kept for the session
 
   // Edit Modal State
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -62,7 +66,7 @@ export default function Guardians() {
         setGuardians(res.data);
       }
     } catch (error) {
-      const msg = error.response?.data?.message;
+      const msg = error.message;
       toast.error(typeof msg === 'object' ? msg[lang] || msg.ar : msg || t('guardians.fetch_error', 'Failed to fetch guardians'));
     } finally {
       setLoading(false);
@@ -91,7 +95,7 @@ export default function Guardians() {
         }
       }
     } catch (error) {
-      const msg = error.response?.data?.message;
+      const msg = error.message;
       toast.error(typeof msg === 'object' ? msg[lang] || msg.ar : msg || t('guardians.create_error', 'Error adding guardian'));
     }
   };
@@ -107,7 +111,7 @@ export default function Guardians() {
         fetchGuardians();
       }
     } catch (error) {
-      const msg = error.response?.data?.message;
+      const msg = error.message;
       toast.error(typeof msg === 'object' ? msg[lang] || msg.ar : msg || t('guardians.update_error', 'Error updating guardian'));
     }
   };
@@ -150,7 +154,7 @@ export default function Guardians() {
         fetchGuardians();
       }
     } catch (error) {
-      const msg = error.response?.data?.message;
+      const msg = error.message;
       toast.error(typeof msg === 'object' ? msg[lang] || msg.ar : msg || t('guardians.delete_error', 'Error deleting guardian'));
       setDeleteConfirmOpen(false);
       setGuardianToDelete(null);
@@ -179,7 +183,7 @@ export default function Guardians() {
         setPasswordModalOpen(true);
       }
     } catch (error) {
-      const msg = error.response?.data?.message;
+      const msg = error.message;
       toast.error(typeof msg === 'object' ? msg[lang] || msg.ar : msg || t('guardians.reset_error', 'Error resetting password'));
       setResetConfirmOpen(false);
       setGuardianToReset(null);
@@ -192,15 +196,30 @@ export default function Guardians() {
     (g.phone && g.phone.includes(searchTerm))
   );
 
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 20;
+  const [currentPage, setCurrentPage] = useSessionState('guardians.page', 1);
+  const [itemsPerPage, setItemsPerPage] = usePageSize('alnour_guardians_page_size');
 
-  const totalPages = Math.max(1, Math.ceil(filteredGuardians.length / itemsPerPage));
-  const paginatedGuardians = filteredGuardians.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  // Sorting by column header (whole list, before paging)
+  const { sorted: sortedGuardians, sort, headerProps } = useTableSort(filteredGuardians, {
+    name: 'name',
+    nin: 'nin',
+    contact: (g) => g.phone || g.email,
+    children: (g) => Number(g.linked_students_count) || 0,
+  }, 'guardians.sort');
+  const totalPages = Math.max(1, Math.ceil(sortedGuardians.length / itemsPerPage));
+  const paginatedGuardians = sortedGuardians.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
+  // Back to page 1 when a filter / sort / page size changes, not when the page opens with saved ones
+  const filterKey = JSON.stringify([searchTerm, sort, itemsPerPage]);
+  const lastFilterKey = useRef(filterKey);
   useEffect(() => {
+    if (lastFilterKey.current === filterKey) return;
+    lastFilterKey.current = filterKey;
     setCurrentPage(1);
-  }, [searchTerm, guardians]);
+  }, [filterKey]);
+  useEffect(() => {
+    if (!loading && currentPage > totalPages) setCurrentPage(totalPages);
+  }, [loading, currentPage, totalPages]);
 
 
   return (
@@ -239,16 +258,21 @@ export default function Guardians() {
         </div>
       </div>
 
+      {!loading && sortedGuardians.length > 0 && (
+        <ListPager className="" page={currentPage} totalPages={totalPages} onPage={setCurrentPage}
+          pageSize={itemsPerPage} onPageSize={setItemsPerPage} total={sortedGuardians.length} />
+      )}
+
       {/* Table */}
       <div className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className={`w-full text-sm ${isRTL ? 'text-right' : 'text-left'}`}>
+          <table className={`no-sort w-full text-sm ${isRTL ? 'text-right' : 'text-left'}`}>
             <thead className="bg-slate-50 text-slate-600 font-medium">
               <tr>
-                <th className="px-6 py-4">{t('guardians.table_name', 'الولي')}</th>
-                <th className="px-6 py-4">{t('guardians.table_nin', 'رقم التعريف الوطني')}</th>
-                <th className="px-6 py-4">{t('guardians.table_contact', 'معلومات الاتصال')}</th>
-                <th className="px-6 py-4 text-center">{t('guardians.table_children', 'عدد الأبناء')}</th>
+                <th className="px-6 py-4" {...headerProps('name')}>{t('guardians.table_name', 'الولي')}</th>
+                <th className="px-6 py-4" {...headerProps('nin')}>{t('guardians.table_nin', 'رقم التعريف الوطني')}</th>
+                <th className="px-6 py-4" {...headerProps('contact')}>{t('guardians.table_contact', 'معلومات الاتصال')}</th>
+                <th className="px-6 py-4 text-center" {...headerProps('children')}>{t('guardians.table_children', 'عدد الأبناء')}</th>
                 <th className="px-6 py-4 text-center">{t('guardians.table_actions', 'الإجراءات')}</th>
               </tr>
             </thead>
@@ -365,26 +389,10 @@ export default function Guardians() {
         </div>
       </div>
 
-      {/* Pagination */}
-      <div className="flex items-center justify-center gap-2 mt-6">
-          <button
-            disabled={currentPage === 1}
-            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold transition-colors"
-          >
-            {t('common.prev', 'السابق / Prev')}
-          </button>
-          <span className="text-xs font-bold text-slate-600 px-2">
-            {currentPage} / {totalPages}
-          </span>
-          <button
-            disabled={currentPage === totalPages}
-            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold transition-colors"
-          >
-            {t('common.next', 'التالي / Next')}
-          </button>
-        </div>
+      {!loading && sortedGuardians.length > 0 && (
+        <ListPager className="mt-6" page={currentPage} totalPages={totalPages} onPage={setCurrentPage}
+          pageSize={itemsPerPage} onPageSize={setItemsPerPage} total={sortedGuardians.length} />
+      )}
 
       {/* Add Modal */}
       <Modal

@@ -108,14 +108,14 @@ if (fs.existsSync(frontendDistPath)) {
     if (!req.path.startsWith('/api')) {
       res.sendFile(path.join(frontendDistPath, 'index.html'));
     } else {
-      res.status(404).json({ success: false, message: 'API Route Not Found' });
+      res.status(404).json({ success: false, message: 'المسار غير موجود / API Route Not Found' });
     }
   });
 }
 
 // 404 handler for API routes and unhandled methods
 app.use('/api', (req, res) => {
-  res.status(404).json({ success: false, message: 'API Route Not Found' });
+  res.status(404).json({ success: false, message: 'المسار غير موجود / API Route Not Found' });
 });
 
 // Global error handler

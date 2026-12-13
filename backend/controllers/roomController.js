@@ -40,7 +40,7 @@ export async function createRoom(req, res) {
   const { name, code, capacity, building, floor, room_type, status, notes } = req.body;
 
   if (!name || !name.trim()) {
-    return res.status(400).json({ success: false, message: 'اسم القاعة مطلوب / Nom de la salle requis' });
+    return res.status(400).json({ success: false, message: 'اسم القاعة مطلوب / Room name required' });
   }
 
   try {
@@ -77,7 +77,7 @@ export async function createRoom(req, res) {
 
     res.status(201).json({
       success: true,
-      message: 'تمت إضافة القاعة بنجاح / Salle ajoutée avec succès',
+      message: 'تمت إضافة القاعة بنجاح / Room added successfully',
       id: result.insertId
     });
   } catch (err) {
@@ -90,7 +90,7 @@ export async function updateRoom(req, res) {
   const { name, code, capacity, building, floor, room_type, status, notes } = req.body;
 
   if (!name || !name.trim()) {
-    return res.status(400).json({ success: false, message: 'اسم القاعة مطلوب / Nom de la salle requis' });
+    return res.status(400).json({ success: false, message: 'اسم القاعة مطلوب / Room name required' });
   }
 
   try {
@@ -132,7 +132,7 @@ export async function updateRoom(req, res) {
 
     res.json({
       success: true,
-      message: 'تم تحديث بيانات القاعة بنجاح / Salle mise à jour avec succès'
+      message: 'تم تحديث بيانات القاعة بنجاح / Room updated successfully'
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -170,7 +170,7 @@ export async function deleteRoom(req, res) {
 
     res.json({
       success: true,
-      message: 'تم حذف القاعة بنجاح / Salle supprimée avec succès'
+      message: 'تم حذف القاعة بنجاح / Room deleted successfully'
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

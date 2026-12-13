@@ -316,6 +316,7 @@
     "col_classes": "Groups",
     "no_classes_found": "No groups are registered yet",
     "no_classes_hint": "You can create a new group using the button above",
+    "enrolled_label": "Students enrolled",
     "occupancy_label": "Seat Occupancy",
     "students_enrolled": "Students Enrolled",
     "grade_level_label": "Grade Level",
@@ -691,7 +692,13 @@
     "card_council_appreciation": "Academic Council Appreciation:",
     "card_default_appreciation": "Encouraging performance",
     "card_stamp_title": "School Administration Signature & Seal:",
-    "card_stamp_placeholder": "School Official Seal"
+    "card_stamp_placeholder": "School Official Seal",
+    "appr_excellent": "Excellent - Honour roll",
+    "appr_very_good": "Very good - Encouragement",
+    "appr_good": "Good",
+    "appr_fair": "Fair",
+    "appr_average": "Average",
+    "appr_below": "Below average - Needs much more effort"
   },
   "timetable": {
     "title": "Weekly Timetable & Schedule",
@@ -962,8 +969,8 @@
     "unassign_class_failed": "Failed to unassign from class",
     "student_save_failed": "Failed to save student details",
     "student_updated": "Student updated successfully",
-    "class_updated": "Class updated successfully",
-    "update_failed": "Failed to update class",
+    "class_updated": "Group updated successfully",
+    "update_failed": "Failed to update the group",
     "fetch_failed": "Could not load the data",
     "transfer_success": "Student transferred successfully",
     "transfer_failed": "Failed to transfer student",
@@ -982,6 +989,7 @@
     "success": "Done successfully"
   },
   "common": {
+    "per_page": "Per page",
     "cash": "Cash",
     "bank_transfer": "Bank Transfer",
     "cheque": "Cheque",
@@ -1037,7 +1045,8 @@
     "question_mark": "?",
     "no_teachers_found": "No teachers found",
     "no_rooms_found": "No rooms found",
-    "back": "Back"
+    "back": "Back",
+    "example_prefix": "e.g."
   },
   "rooms": {
     "title": "Classrooms & Rooms Management",
@@ -1584,8 +1593,8 @@
     "current": "Current password",
     "new": "New password",
     "confirm": "Confirm new password",
-    "rule": "At least 8 characters, different from the current one.",
-    "too_short": "The new password must be at least 8 characters.",
+    "rule": "At least 6 characters, different from the current one.",
+    "too_short": "The new password must be at least 6 characters.",
     "mismatch": "The two passwords do not match.",
     "same": "The new password must be different from the current one.",
     "submit": "Save",
@@ -1650,9 +1659,10 @@
     "free_rooms": "{count} room(s) free all day"
   },
   "groups": {
+    "all_types": "All types",
     "group_type": "Group type",
     "type_regular": "Regular (weekly timetable)",
-    "type_session": "Per session (dated sessions)",
+    "type_session": "Personalized training",
     "type_regular_hint": "Students study on a fixed weekly timetable; billed by month, by session or by hour.",
     "type_session_hint": "Sessions are scheduled on dates (date + hours); each session is paid, no months.",
     "auto_billing": "Automatic billing",
@@ -1739,6 +1749,10 @@
     "add_row": "Add a session",
     "session_date_required": "Each session needs a date",
     "session_hours_required": "Each session needs a number of hours",
+    "session_teacher_required": "Each session needs a teacher",
+    "session_room_required": "Each session needs a room",
+    "session_pick_teacher": "-- Choose the teacher --",
+    "session_fill_required": "Fill in all required fields (date, number of hours, teacher, room) to save.",
     "conflicts_title": "Clashes found",
     "conflict_room": "room {room} used by {group} ({start}-{end})",
     "conflict_teacher": "teacher busy with {group} ({start}-{end})",

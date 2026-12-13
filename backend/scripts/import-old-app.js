@@ -28,10 +28,12 @@
 //   rembours_eleve(_fp)                    -> cash out "student refund"
 //   paiement_ens / details / avance_ens    -> teacher payments
 //   transaction / charge / source / compte -> cash in / out, transfers between accounts, accounts
-//   userse                                 -> users (their old password, to be changed at first login)
+//   userse                                 -> users, without a usable password: the old app kept them encrypted
+//                                             (WinDev), they cannot be read back. Set one with scripts/reset-password.js
 //   parametre                              -> school name, phones, address, e-mail
 // Not copied (kept in the old database as an archive): certificates (attestation*), entry slips
 // (bon_entree), logs, app versions, posts.
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -158,17 +160,18 @@ async function importReference() {
   }
   step('cash accounts', { old: n((await one(`SELECT COUNT(*) c FROM ${S('compte')}`)).c), deleted_recreated: missingAccounts.length });
 
-  // users: their old password, hashed; each must choose a new one at first login
-  const users = await query(`SELECT ID_USER, USERNAME, PASSWORD, TYPE FROM ${S('userse')}`);
+  // users: the old passwords are WinDev-encrypted and cannot be read back. Each user gets a random
+  // password nobody knows; an administrator sets a real one with scripts/reset-password.js
+  const users = await query(`SELECT ID_USER, USERNAME, TYPE FROM ${S('userse')}`);
   for (const u of users) {
     const name = String(u.USERNAME || `user${u.ID_USER}`).trim().slice(0, 50);
     await query(
       `INSERT INTO users (id, username, password_hash, full_name, role, status, must_change_password) VALUES (?, ?, ?, ?, ?, 'ACTIVE', 1)`,
-      [u.ID_USER, name, await bcrypt.hash(String(u.PASSWORD || ''), 10), name,
+      [u.ID_USER, name, await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 10), name,
         Number(u.TYPE) === 1 || name.toLowerCase() === 'sadmin' ? 'SUPER_ADMIN' : 'ADMIN']
     );
   }
-  step('users', { count: users.length, note: 'old passwords kept (hashed), change required at first login' });
+  step('users', { count: users.length, note: 'no usable password (old ones are encrypted): set them with scripts/reset-password.js' });
 
   // fee types used by old receipts (same ids as the first import) + the group tuition type
   await query(

@@ -1497,7 +1497,7 @@ export default function StudentDetails() {
                   type="text"
                   value={editFormData.first_name_en}
                   onChange={e => setEditFormData({ ...editFormData, first_name_en: e.target.value.toUpperCase() })}
-                  placeholder="ex: YOUNES"
+                  placeholder={`${t('common.example_prefix')} YOUNES`}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none uppercase font-semibold"
                 />
               </div>
@@ -1509,7 +1509,7 @@ export default function StudentDetails() {
                   type="text"
                   value={editFormData.last_name_en}
                   onChange={e => setEditFormData({ ...editFormData, last_name_en: e.target.value.toUpperCase() })}
-                  placeholder="ex: MANSOURI"
+                  placeholder={`${t('common.example_prefix')} MANSOURI`}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none uppercase font-semibold"
                 />
               </div>
@@ -1578,7 +1578,7 @@ export default function StudentDetails() {
                   type="email"
                   value={editFormData.email || ''}
                   onChange={e => setEditFormData({ ...editFormData, email: e.target.value })}
-                  placeholder="eleve@example.com"
+                  placeholder="email@example.com"
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                 />
               </div>
@@ -1775,7 +1775,7 @@ export default function StudentDetails() {
                         type="text"
                         value={parent.name || ''}
                         onChange={e => handleParentChange(idx, 'name', e.target.value)}
-                        placeholder="ex: Mohamed Mansouri"
+                        placeholder={`${t('common.example_prefix')} Mohamed Mansouri`}
                         className="w-full bg-white border border-slate-200 rounded-xl p-2 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                       />
                     </div>
@@ -1814,7 +1814,7 @@ export default function StudentDetails() {
                         type="email"
                         value={parent.email || ''}
                         onChange={e => handleParentChange(idx, 'email', e.target.value)}
-                        placeholder="parent@example.com"
+                        placeholder="email@example.com"
                         className="w-full bg-white border border-slate-200 rounded-xl p-2 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                       />
                     </div>

@@ -132,6 +132,12 @@ export async function checkAndInitializeDefaults() {
           "[STARTUP-CHECK] Added column 'email' to 'students' table.",
         );
       }
+      // Teacher levels (المستويات): searched, saved and shown by the Teachers page
+      const teacherGradeCols = await query("SHOW COLUMNS FROM teachers LIKE 'grades'");
+      if (teacherGradeCols.length === 0) {
+        await query("ALTER TABLE teachers ADD COLUMN grades VARCHAR(255) NULL AFTER photo_url");
+        console.log("[STARTUP-CHECK] Added column 'grades' to 'teachers' table.");
+      }
       // 5. Legacy parent summary columns are intentionally no longer used; the canonical
       // storage is the student_guardians table.
     } catch (colErr) {

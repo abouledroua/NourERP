@@ -1,6 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { BookOpen, Plus, Calendar, Phone, Mail, Award, Clock, Search, Trash2, Edit2, Wallet, History, Users as UsersIcon } from 'lucide-react';
 import api from '../utils/api';
+import ListPager from '../components/ListPager';
+import usePageSize from '../hooks/usePageSize';
+import useSessionState from '../hooks/useSessionState';
+import useTableSort from '../hooks/useTableSort';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
@@ -26,14 +30,16 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
   const [classes, setClasses] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [selectedStatus, setSelectedStatus] = useState('');
-  const [selectedSpecialty, setSelectedSpecialty] = useState('');
-  const [selectedPaymentType, setSelectedPaymentType] = useState('');
+  // Kept for the session on the Teachers page (not in the picker shown inside a group)
+  const keep = (name) => (isEmbedded ? null : `teachers.${name}`);
+  const [search, setSearch] = useSessionState(keep('search'), '');
+  const [selectedStatus, setSelectedStatus] = useSessionState(keep('status'), '');
+  const [selectedSpecialty, setSelectedSpecialty] = useSessionState(keep('specialty'), '');
+  const [selectedPaymentType, setSelectedPaymentType] = useSessionState(keep('payment'), '');
 
   // Pagination
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 15;
+  const [currentPage, setCurrentPage] = useSessionState(keep('page'), 1);
+  const [itemsPerPage, setItemsPerPage] = usePageSize('alnour_teachers_page_size');
 
   const filteredTeachers = teachers.filter(tea => {
     if (selectedStatus && tea.status !== selectedStatus) return false;
@@ -42,12 +48,30 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
     return true;
   });
 
-  const totalPages = Math.max(1, Math.ceil(filteredTeachers.length / itemsPerPage));
-  const paginatedTeachers = filteredTeachers.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  // Sorting by column header (whole list, before paging)
+  const { sorted: sortedTeachers, sort, headerProps } = useTableSort(filteredTeachers, {
+    code: 'employee_code',
+    name: (tea) => `${tea.first_name || ''} ${tea.last_name || ''}`,
+    specialty: 'specialty',
+    grades: 'grades',
+    phone: 'phone',
+    salary: (tea) => Number(tea.payment_type === 'HOURLY' ? tea.hourly_rate : tea.monthly_salary) || 0,
+    payment: (tea) => tea.payment_type || 'MONTHLY',
+  }, keep('sort'));
+  const totalPages = Math.max(1, Math.ceil(sortedTeachers.length / itemsPerPage));
+  const paginatedTeachers = sortedTeachers.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
+  // Back to page 1 when a filter / sort / page size changes, not when the page opens with saved ones
+  const filterKey = JSON.stringify([search, selectedStatus, selectedSpecialty, selectedPaymentType, sort, itemsPerPage]);
+  const lastFilterKey = useRef(filterKey);
   useEffect(() => {
+    if (lastFilterKey.current === filterKey) return;
+    lastFilterKey.current = filterKey;
     setCurrentPage(1);
-  }, [search, selectedStatus, selectedSpecialty, selectedPaymentType]);
+  }, [filterKey]);
+  useEffect(() => {
+    if (!loading && currentPage > totalPages) setCurrentPage(totalPages);
+  }, [loading, currentPage, totalPages]);
 
   // Modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -388,19 +412,24 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
         </div>
       </div>
 
+      {!loading && filteredTeachers.length > 0 && (
+        <ListPager className="" page={currentPage} totalPages={totalPages} onPage={setCurrentPage}
+          pageSize={itemsPerPage} onPageSize={setItemsPerPage} total={filteredTeachers.length} />
+      )}
+
       {/* Teachers Table */}
       <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-right rtl:text-right ltr:text-left">
+          <table className="no-sort w-full text-xs text-right rtl:text-right ltr:text-left">
             <thead className="bg-slate-50/80 text-slate-500 font-bold border-b border-slate-100 uppercase tracking-wider">
               <tr>
-                <th className="py-3.5 px-4">{t('teachers.col_code')}</th>
-                <th className="py-3.5 px-4">{t('teachers.col_name')}</th>
-                <th className="py-3.5 px-4">{t('teachers.col_specialty')}</th>
-                <th className="py-3.5 px-4">{t('teachers.grades', 'المستويات / Grades')}</th>
-                <th className="py-3.5 px-4">{t('teachers.col_phone')}</th>
-                <th className="py-3.5 px-4">{t('teachers.col_salary', 'الراتب / نسبة بالساعة')}</th>
-                <th className="py-3.5 px-4">{t('teachers.col_status', 'الحالة')}</th>
+                <th className="py-3.5 px-4" {...headerProps('code')}>{t('teachers.col_code')}</th>
+                <th className="py-3.5 px-4" {...headerProps('name')}>{t('teachers.col_name')}</th>
+                <th className="py-3.5 px-4" {...headerProps('specialty')}>{t('teachers.col_specialty')}</th>
+                <th className="py-3.5 px-4" {...headerProps('grades')}>{t('teachers.grades', 'المستويات / Grades')}</th>
+                <th className="py-3.5 px-4" {...headerProps('phone')}>{t('teachers.col_phone')}</th>
+                <th className="py-3.5 px-4" {...headerProps('salary')}>{t('teachers.col_salary', 'الراتب / نسبة بالساعة')}</th>
+                <th className="py-3.5 px-4" {...headerProps('payment')}>{t('teachers.col_status', 'الحالة')}</th>
                 <th className="py-3.5 px-4 text-center">{t('teachers.col_actions', 'الإجراءات')}</th>
               </tr>
             </thead>
@@ -547,32 +576,9 @@ export default function Teachers({ isEmbedded, onSelectTeacher }) {
         </div>
       </div>
 
-      {/* Pagination */}
       {!loading && filteredTeachers.length > 0 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-2">
-          <div className="text-xs font-bold text-slate-500">
-            {t('common.total', 'المجموع')}: {formatNumber(filteredTeachers.length)} {t('teachers.title', 'الأساتذة / Teachers')}
-          </div>
-          <div className="flex items-center justify-center gap-2">
-            <button
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold transition-colors"
-            >
-              {t('common.prev', 'السابق / Prev')}
-            </button>
-            <span className="text-xs font-bold text-slate-600 px-2">
-              {currentPage} / {totalPages}
-            </span>
-            <button
-              disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold transition-colors"
-            >
-              {t('common.next', 'التالي / Next')}
-            </button>
-          </div>
-        </div>
+        <ListPager className="" page={currentPage} totalPages={totalPages} onPage={setCurrentPage}
+          pageSize={itemsPerPage} onPageSize={setItemsPerPage} total={filteredTeachers.length} />
       )}
 
       </>)}

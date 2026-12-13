@@ -25,7 +25,7 @@ function validateClassStatusTransition(currentStatus, nextStatus) {
 
   if (!allowedStatuses.includes(safeNextStatus)) {
     throw new Error(
-      "Transition de statut non autorisée / Status transition is not allowed",
+      "لا يمكن تغيير حالة الفوج بهذا الشكل / Status transition is not allowed",
     );
   }
 

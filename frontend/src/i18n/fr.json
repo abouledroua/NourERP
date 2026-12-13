@@ -315,6 +315,7 @@
     "manage_rooms_btn": "Gérer les salles",
     "no_classes_found": "Aucun groupe n'est encore enregistré",
     "no_classes_hint": "Vous pouvez créer un nouveau groupe depuis le bouton ci-dessus",
+    "enrolled_label": "Nombre d'élèves",
     "occupancy_label": "Taux d'occupation",
     "students_enrolled": "Élèves inscrits",
     "grade_level_label": "Niveau scolaire",
@@ -691,7 +692,13 @@
     "card_council_appreciation": "Avis du conseil des professeurs :",
     "card_default_appreciation": "Résultats encourageants",
     "card_stamp_title": "Signature et Cachet de la Direction :",
-    "card_stamp_placeholder": "Cachet de l'Établissement"
+    "card_stamp_placeholder": "Cachet de l'Établissement",
+    "appr_excellent": "Excellent - Tableau d'honneur",
+    "appr_very_good": "Très bien - Encouragements",
+    "appr_good": "Bien",
+    "appr_fair": "Assez bien",
+    "appr_average": "Passable",
+    "appr_below": "Insuffisant - Doit redoubler d'efforts"
   },
   "timetable": {
     "title": "Emploi du Temps Hebdomadaire",
@@ -962,8 +969,8 @@
     "unassign_class_failed": "Échec de la désinscription",
     "student_save_failed": "Échec de l'enregistrement de l'élève",
     "student_updated": "Dossier élève mis à jour avec succès",
-    "class_updated": "Class updated successfully",
-    "update_failed": "Failed to update class",
+    "class_updated": "Groupe mis à jour avec succès",
+    "update_failed": "Échec de la mise à jour du groupe",
     "fetch_failed": "Impossible de charger les données",
     "transfer_success": "Étudiant transféré avec succès",
     "transfer_failed": "Échec du transfert de l'étudiant",
@@ -982,6 +989,7 @@
     "success": "Opération réussie"
   },
   "common": {
+    "per_page": "Par page",
     "cash": "Espèces",
     "bank_transfer": "Virement bancaire",
     "cheque": "Chèque",
@@ -1037,7 +1045,8 @@
     "question_mark": " ?",
     "no_teachers_found": "Aucun enseignant trouvé",
     "no_rooms_found": "Aucune salle trouvée",
-    "back": "Retour"
+    "back": "Retour",
+    "example_prefix": "ex :"
   },
   "rooms": {
     "title": "Gestion des Salles de Cours",
@@ -1584,8 +1593,8 @@
     "current": "Mot de passe actuel",
     "new": "Nouveau mot de passe",
     "confirm": "Confirmer le nouveau mot de passe",
-    "rule": "Au moins 8 caractères, différent de l’actuel.",
-    "too_short": "Le nouveau mot de passe doit contenir au moins 8 caractères.",
+    "rule": "Au moins 6 caractères, différent de l’actuel.",
+    "too_short": "Le nouveau mot de passe doit contenir au moins 6 caractères.",
     "mismatch": "Les deux mots de passe ne correspondent pas.",
     "same": "Le nouveau mot de passe doit être différent de l’actuel.",
     "submit": "Enregistrer",
@@ -1650,9 +1659,10 @@
     "free_rooms": "{count} salle(s) libre(s) toute la journée"
   },
   "groups": {
+    "all_types": "Tous les types",
     "group_type": "Type de groupe",
     "type_regular": "Régulier (emploi du temps)",
-    "type_session": "Par séance (séances datées)",
+    "type_session": "Formation personnalisée",
     "type_regular_hint": "Les élèves suivent un emploi du temps fixe ; facturé par mois, par séance ou par heure.",
     "type_session_hint": "Les séances sont programmées par date (date + heures) ; chaque séance est payée, pas de mois.",
     "auto_billing": "Facturation automatique",
@@ -1739,6 +1749,10 @@
     "add_row": "Ajouter une séance",
     "session_date_required": "Chaque séance doit avoir une date",
     "session_hours_required": "Chaque séance doit avoir un nombre d'heures",
+    "session_teacher_required": "Chaque séance doit avoir un professeur",
+    "session_room_required": "Chaque séance doit avoir une salle",
+    "session_pick_teacher": "-- Choisir le professeur --",
+    "session_fill_required": "Remplissez tous les champs obligatoires (date, nombre d'heures, professeur, salle) pour pouvoir enregistrer.",
     "conflicts_title": "Conflits détectés",
     "conflict_room": "salle {room} occupée par {group} ({start}-{end})",
     "conflict_teacher": "enseignant occupé avec {group} ({start}-{end})",

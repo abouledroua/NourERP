@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import useTableSort from '../hooks/useTableSort';
 import {
   Search,
   Plus,
@@ -20,6 +21,9 @@ import {
   Check
 } from 'lucide-react';
 import api from '../utils/api';
+import ListPager from '../components/ListPager';
+import usePageSize from '../hooks/usePageSize';
+import useSessionState from '../hooks/useSessionState';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
@@ -46,22 +50,17 @@ export default function Students() {
   const [loading, setLoading] = useState(true);
 
   // Filters
-  const [search, setSearch] = useState('');
-  const [selectedTrack, setSelectedTrack] = useState('');
-  const [selectedClass, setSelectedClass] = useState('');
-  const [selectedStatus, setSelectedStatus] = useState('');
-  const [selectedDebt, setSelectedDebt] = useState('');
+  // Kept for the session, so they are still set after opening a student and coming back
+  const [search, setSearch] = useSessionState('students.search', '');
+  const [selectedTrack, setSelectedTrack] = useSessionState('students.track', '');
+  const [selectedClass, setSelectedClass] = useSessionState('students.class', '');
+  const [selectedStatus, setSelectedStatus] = useSessionState('students.status', '');
+  const [selectedDebt, setSelectedDebt] = useSessionState('students.debt', '');
 
   // Pagination
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 20;
+  const [currentPage, setCurrentPage] = useSessionState('students.page', 1);
+  const [itemsPerPage, setItemsPerPage] = usePageSize('alnour_students_page_size');
 
-  const totalPages = Math.max(1, Math.ceil(students.length / itemsPerPage));
-  const paginatedStudents = students.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [students]);
 
   // Modals state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -548,8 +547,36 @@ export default function Students() {
   }, [classes, selectedTrack]);
   // a group from another track no longer matches: clear it
   useEffect(() => {
+    if (!classes.length) return; // groups not loaded yet (e.g. coming back with saved filters)
     if (selectedClass && selectedTrack && !filterClasses.some(c => String(c.id) === String(selectedClass))) setSelectedClass('');
-  }, [selectedTrack]);
+  }, [selectedTrack, classes]);
+
+  // Sorting by column header (whole list, before paging)
+  const { sorted: sortedStudents, sort, headerProps } = useTableSort(students, {
+    matricule: 'matricule',
+    name: (st) => `${st.first_name_ar || ''} ${st.last_name_ar || ''}`,
+    gender: (st) => getGenderLabel(st.gender),
+    class: (st) => st.all_classes_names || st.class_name,
+    track: 'track_name_ar',
+    parent: (st) => getParentRows(st)[0]?.name,
+    debt: (st) => Number(st.total_debt) || 0,
+    status: 'status',
+  }, 'students.sort');
+  const totalPages = Math.max(1, Math.ceil(sortedStudents.length / itemsPerPage));
+  const paginatedStudents = sortedStudents.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+  // Back to page 1 when a filter / sort / page size changes, not when the page opens with saved ones
+  const filterKey = JSON.stringify([search, selectedTrack, selectedClass, selectedStatus, selectedDebt, sort, itemsPerPage]);
+  const lastFilterKey = useRef(filterKey);
+  useEffect(() => {
+    if (lastFilterKey.current === filterKey) return;
+    lastFilterKey.current = filterKey;
+    setCurrentPage(1);
+  }, [filterKey]);
+  useEffect(() => {
+    if (!loading && currentPage > totalPages) setCurrentPage(totalPages);
+  }, [loading, currentPage, totalPages]);
+
   return (
     <div className="space-y-6 max-w-[96%] 2xl:max-w-[90%] mx-auto">
       {/* Top Header */}
@@ -661,20 +688,25 @@ export default function Students() {
         </div>
       </div>
 
+      {!loading && sortedStudents.length > 0 && (
+        <ListPager className="" page={currentPage} totalPages={totalPages} onPage={setCurrentPage}
+          pageSize={itemsPerPage} onPageSize={setItemsPerPage} total={sortedStudents.length} />
+      )}
+
       {/* Students Data Table */}
       <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
         <div className="hidden md:block overflow-x-auto">
-          <table className="no-card w-full text-xs text-right rtl:text-right ltr:text-left">
+          <table className="no-card no-sort w-full text-xs text-right rtl:text-right ltr:text-left">
             <thead className="bg-slate-50/80 text-slate-500 font-bold border-b border-slate-100 uppercase tracking-wider">
               <tr className="[&>th]:text-right rtl:[&>th]:text-right ltr:[&>th]:text-left">
-                <th className="py-3.5 px-4">{t('students.col_matricule')}</th>
-                <th className="py-3.5 px-4">{t('students.col_name')}</th>
-                <th className="py-3.5 px-4">{t('students.col_gender')}</th>
-                <th className="py-3.5 px-4">{t('students.col_class')}</th>
-                <th className="py-3.5 px-4">{t('students.col_track')}</th>
-                <th className="py-3.5 px-4">{t('students.col_parent')}</th>
-                <th className="py-3.5 px-4">{t('students.col_debt')}</th>
-                <th className="py-3.5 px-4">{t('students.col_status')}</th>
+                <th className="py-3.5 px-4" {...headerProps('matricule')}>{t('students.col_matricule')}</th>
+                <th className="py-3.5 px-4" {...headerProps('name')}>{t('students.col_name')}</th>
+                <th className="py-3.5 px-4" {...headerProps('gender')}>{t('students.col_gender')}</th>
+                <th className="py-3.5 px-4" {...headerProps('class')}>{t('students.col_class')}</th>
+                <th className="py-3.5 px-4" {...headerProps('track')}>{t('students.col_track')}</th>
+                <th className="py-3.5 px-4" {...headerProps('parent')}>{t('students.col_parent')}</th>
+                <th className="py-3.5 px-4" {...headerProps('debt')}>{t('students.col_debt')}</th>
+                <th className="py-3.5 px-4" {...headerProps('status')}>{t('students.col_status')}</th>
                 <th className="py-3.5 px-4 text-center">{t('students.col_actions')}</th>
               </tr>
             </thead>
@@ -945,26 +977,10 @@ export default function Students() {
         </div>
       </div>
 
-      {/* Pagination */}
-      <div className="flex items-center justify-center gap-2 mt-6">
-          <button
-            disabled={currentPage === 1}
-            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold transition-colors"
-          >
-            {t('common.prev', 'السابق / Prev')}
-          </button>
-          <span className="text-xs font-bold text-slate-600 px-2">
-            {currentPage} / {totalPages}
-          </span>
-          <button
-            disabled={currentPage === totalPages}
-            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold transition-colors"
-          >
-            {t('common.next', 'التالي / Next')}
-          </button>
-        </div>
+      {!loading && sortedStudents.length > 0 && (
+        <ListPager className="mt-6" page={currentPage} totalPages={totalPages} onPage={setCurrentPage}
+          pageSize={itemsPerPage} onPageSize={setItemsPerPage} total={sortedStudents.length} />
+      )}
 
       {/* =========================================================================
           MODAL: ENROLL / EDIT STUDENT
@@ -1065,7 +1081,7 @@ export default function Students() {
                   type="text"
                   value={formData.last_name_en}
                   onChange={e => setFormData({ ...formData, last_name_en: e.target.value.toUpperCase() })}
-                  placeholder="ex: MANSOURI"
+                  placeholder={`${t('common.example_prefix')} MANSOURI`}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none uppercase font-semibold"
                 />
               </div>
@@ -1135,7 +1151,7 @@ export default function Students() {
                   type="email"
                   value={formData.email || ''}
                   onChange={e => setFormData({ ...formData, email: e.target.value })}
-                  placeholder="eleve@example.com"
+                  placeholder="email@example.com"
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                 />
               </div>
@@ -1376,7 +1392,7 @@ export default function Students() {
                         type="text"
                         value={parent.name || ''}
                         onChange={e => handleParentChange(idx, 'name', e.target.value)}
-                        placeholder="ex: Mohamed Mansouri"
+                        placeholder={`${t('common.example_prefix')} Mohamed Mansouri`}
                         className="w-full bg-white border border-slate-200 rounded-xl p-2 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                       />
                     </div>
@@ -1415,7 +1431,7 @@ export default function Students() {
                         type="email"
                         value={parent.email || ''}
                         onChange={e => handleParentChange(idx, 'email', e.target.value)}
-                        placeholder="parent@example.com"
+                        placeholder="email@example.com"
                         className="w-full bg-white border border-slate-200 rounded-xl p-2 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                       />
                     </div>

@@ -45,7 +45,13 @@ export const addMonths = (month, n) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 };
 export const isMonth = (v) => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(v || ''));
-export const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && !Number.isNaN(Date.parse(v));
+// A real calendar date in YYYY-MM-DD (Date.parse alone accepts 2027-02-30 and rolls it over)
+export const isDate = (v) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ''));
+  if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+};
 export function monthsBetween(from, to) {
   const out = [];
   for (let m = from; m <= to; m = addMonths(m, 1)) out.push(m);

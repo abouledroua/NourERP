@@ -28,7 +28,7 @@ function validateUniqueGuardianNins(parents = []) {
     const nin = normalizeGuardianNin(parent.nin);
     if (!nin) continue;
     if (seen.has(nin)) {
-      throw new Error(`Two guardians cannot share the same NIN: ${nin}`);
+      throw new Error(`لا يمكن لوليين أن يشتركا في نفس الرقم التعريفي: ${nin} / Two guardians cannot share the same NIN: ${nin}`);
     }
     seen.add(nin);
   }
@@ -732,29 +732,64 @@ export async function deleteStudent(req, res) {
   }
 }
 
+// Column titles and values of the students Excel file, in the interface language (x-lang header)
+const EXPORT_TEXT = {
+  ar: {
+    sheet: "التلاميذ",
+    cols: ["رقم التسجيل", "الاسم بالعربية", "اللقب بالعربية", "الجنس", "تاريخ الميلاد", "الفوج الحالي", "المسار الدراسي", "هاتف التلميذ", "بريد التلميذ", "اسم الولي", "هاتف الولي", "الحالة"],
+    gender: { MALE: "ذكر", M: "ذكر", FEMALE: "أنثى", F: "أنثى" },
+    status: { ACTIVE: "نشط مداوم", SUSPENDED: "معلق", EXPELLED: "مفصول", GRADUATED: "متخرج", TRANSFERRED: "محول" },
+  },
+  fr: {
+    sheet: "Élèves",
+    cols: ["Matricule", "Prénom (arabe)", "Nom (arabe)", "Sexe", "Date de naissance", "Groupe actuel", "Cycle", "Téléphone de l'élève", "E-mail de l'élève", "Nom du tuteur", "Téléphone du tuteur", "Statut"],
+    gender: { MALE: "Masculin", M: "Masculin", FEMALE: "Féminin", F: "Féminin" },
+    status: { ACTIVE: "Inscrit / Actif", SUSPENDED: "Suspendu", EXPELLED: "Exclu", GRADUATED: "Diplômé", TRANSFERRED: "Transféré" },
+  },
+  en: {
+    sheet: "Students",
+    cols: ["Student ID", "First name (Arabic)", "Last name (Arabic)", "Gender", "Date of birth", "Current group", "Track", "Student phone", "Student email", "Guardian name", "Guardian phone", "Status"],
+    gender: { MALE: "Male", M: "Male", FEMALE: "Female", F: "Female" },
+    status: { ACTIVE: "Enrolled / Active", SUSPENDED: "Suspended", EXPELLED: "Expelled", GRADUATED: "Graduated", TRANSFERRED: "Transferred" },
+  },
+};
+const ddmmyyyy = (d) => {
+  if (!d) return "";
+  const x = d instanceof Date ? d : new Date(d);
+  if (Number.isNaN(x.getTime())) return String(d);
+  return `${String(x.getDate()).padStart(2, "0")}/${String(x.getMonth() + 1).padStart(2, "0")}/${x.getFullYear()}`;
+};
+
 export async function exportStudentsExcel(req, res) {
   try {
-    const students = await query(`
-      SELECT 
-        s.matricule AS 'رقم_التسجيل',
-        s.first_name_ar AS 'الاسم_بالعربية',
-        s.last_name_ar AS 'اللقب_بالعربية',
-        s.gender AS 'الجنس',
-        s.birth_date AS 'تاريخ_الميلاد',
-        c.name AS 'القسم_الحالي',
-        t.name_ar AS 'المسار_الدراسي',
-        s.phone AS 'هاتف_التلميذ',
-        s.email AS 'بريد_التلميذ',
-        COALESCE((SELECT g.name FROM student_guardian_mapping sgm JOIN guardians g ON sgm.guardian_id = g.id WHERE sgm.student_id = s.id AND sgm.is_primary = 1 ORDER BY g.id LIMIT 1), '') AS 'اسم_الولي',
-        COALESCE((SELECT g.phone FROM student_guardian_mapping sgm JOIN guardians g ON sgm.guardian_id = g.id WHERE sgm.student_id = s.id AND sgm.is_primary = 1 ORDER BY g.id LIMIT 1), '') AS 'هاتف_الولي',
-        s.status AS 'الحالة_الأكاديمية'
+    const lang = ["ar", "fr", "en"].includes(req.headers["x-lang"]) ? req.headers["x-lang"] : "ar";
+    const L = EXPORT_TEXT[lang];
+    const rows = await query(`
+      SELECT
+        s.matricule, s.first_name_ar, s.last_name_ar, s.gender, s.birth_date,
+        c.name AS class_name, t.name_ar AS track_ar, t.name_fr AS track_fr, t.name_en AS track_en,
+        s.phone, s.email,
+        COALESCE((SELECT g.name FROM student_guardian_mapping sgm JOIN guardians g ON sgm.guardian_id = g.id WHERE sgm.student_id = s.id AND sgm.is_primary = 1 ORDER BY g.id LIMIT 1), '') AS guardian_name,
+        COALESCE((SELECT g.phone FROM student_guardian_mapping sgm JOIN guardians g ON sgm.guardian_id = g.id WHERE sgm.student_id = s.id AND sgm.is_primary = 1 ORDER BY g.id LIMIT 1), '') AS guardian_phone,
+        s.status
       FROM students s
       LEFT JOIN classes c ON s.current_class_id = c.id
       JOIN academic_tracks t ON s.academic_track_id = t.id
       ORDER BY s.matricule ASC
     `);
+    const students = rows.map((r) => {
+      const values = [
+        r.matricule, r.first_name_ar, r.last_name_ar,
+        L.gender[String(r.gender || "").toUpperCase()] || r.gender || "",
+        ddmmyyyy(r.birth_date), r.class_name || "",
+        r[`track_${lang}`] || r.track_ar || "",
+        r.phone || "", r.email || "", r.guardian_name, r.guardian_phone,
+        L.status[r.status] || r.status || "",
+      ];
+      return Object.fromEntries(L.cols.map((c, k) => [c, values[k]]));
+    });
 
-    const excelBuffer = exportToExcel(students, "Students");
+    const excelBuffer = exportToExcel(students, L.sheet);
     res.setHeader(
       "Content-Type",
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

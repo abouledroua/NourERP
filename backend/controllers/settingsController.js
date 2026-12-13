@@ -233,7 +233,7 @@ export async function createAcademicYear(req, res) {
 export async function createTrack(req, res) {
   const { code, name_ar, name_en, name_fr, description } = req.body;
   if (!code || !name_ar || !name_en || !name_fr) {
-    return res.status(400).json({ success: false, message: 'Missing required track fields / الحقول المطلوبة مفقودة' });
+    return res.status(400).json({ success: false, message: 'الحقول المطلوبة مفقودة / Missing required track fields' });
   }
   try {
     const result = await query(
@@ -250,10 +250,10 @@ export async function createTrack(req, res) {
       { code, name_ar, name_en, name_fr },
       req.ip
     );
-    res.json({ success: true, message: 'Track created successfully / تم إنشاء المسار بنجاح', id: result.insertId });
+    res.json({ success: true, message: 'تم إنشاء المسار بنجاح / Track created successfully', id: result.insertId });
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') {
-       return res.status(400).json({ success: false, message: 'Track code already exists / رمز المسار موجود مسبقاً' });
+       return res.status(400).json({ success: false, message: 'رمز المسار موجود مسبقاً / Track code already exists' });
     }
     res.status(500).json({ success: false, message: err.message });
   }
@@ -264,7 +264,7 @@ export async function editTrack(req, res) {
   const { code, name_ar, name_en, name_fr, description, is_active } = req.body;
   
   if (!code || !name_ar || !name_en || !name_fr) {
-    return res.status(400).json({ success: false, message: 'Missing required track fields / الحقول المطلوبة مفقودة' });
+    return res.status(400).json({ success: false, message: 'الحقول المطلوبة مفقودة / Missing required track fields' });
   }
 
   try {
@@ -282,10 +282,10 @@ export async function editTrack(req, res) {
       { code, name_ar, name_en, name_fr, is_active },
       req.ip
     );
-    res.json({ success: true, message: 'Track updated successfully / تم تحديث المسار بنجاح' });
+    res.json({ success: true, message: 'تم تحديث المسار بنجاح / Track updated successfully' });
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') {
-       return res.status(400).json({ success: false, message: 'Track code already exists / رمز المسار موجود مسبقاً' });
+       return res.status(400).json({ success: false, message: 'رمز المسار موجود مسبقاً / Track code already exists' });
     }
     res.status(500).json({ success: false, message: err.message });
   }
@@ -306,12 +306,12 @@ export async function deleteTrack(req, res) {
       null,
       req.ip
     );
-    res.json({ success: true, message: 'Track deleted successfully / تم حذف المسار بنجاح' });
+    res.json({ success: true, message: 'تم حذف المسار بنجاح / Track deleted successfully' });
   } catch (err) {
     if (err.code === 'ER_ROW_IS_REFERENCED_2' || err.code === 'ER_ROW_IS_REFERENCED') {
       return res.status(400).json({ 
         success: false, 
-        message: 'Cannot delete track. It is currently assigned to one or more groups/students. / لا يمكن حذف المسار لأنه مرتبط بأفواج أو طلاب' 
+        message: 'لا يمكن حذف المسار لأنه مرتبط بأفواج أو طلاب / Cannot delete track: it is assigned to groups or students' 
       });
     }
     res.status(500).json({ success: false, message: err.message });

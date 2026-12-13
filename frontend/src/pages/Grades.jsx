@@ -8,6 +8,18 @@ import { useToast } from '../context/UIFeedbackContext';
 import Modal from '../components/Modal';
 import CustomSelect from '../components/CustomSelect';
 
+// The server stores the council's comment in Arabic (one of six fixed texts, by average).
+// Show it in the interface language; any other text (typed by hand) is shown as it is.
+const APPRECIATION_KEYS = {
+  'ممتاز - لوحة شرف': 'grades.appr_excellent',
+  'جيد جداً - تشجيع': 'grades.appr_very_good',
+  'جيد': 'grades.appr_good',
+  'مقبول': 'grades.appr_fair',
+  'متوسط': 'grades.appr_average',
+  'دون المتوسط - يحتاج مضاعفة الجهد': 'grades.appr_below',
+};
+const appreciationText = (value, t) => (value && APPRECIATION_KEYS[value.trim()] ? t(APPRECIATION_KEYS[value.trim()]) : value);
+
 export default function Grades() {
   const { t } = useLanguage();
 
@@ -382,7 +394,7 @@ export default function Grades() {
               <div className="pt-4 flex justify-between text-xs text-slate-700">
                 <div>
                   <p className="font-bold">{t('grades.card_council_appreciation')}</p>
-                  <p className="text-emerald-800 font-extrabold mt-1">{cardData.reportCard?.appreciation || t('grades.card_default_appreciation')}</p>
+                  <p className="text-emerald-800 font-extrabold mt-1">{appreciationText(cardData.reportCard?.appreciation, t) || t('grades.card_default_appreciation')}</p>
                 </div>
                 <div className="text-center">
                   <p className="font-bold">{t('grades.card_stamp_title')}</p>

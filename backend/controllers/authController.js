@@ -364,8 +364,8 @@ export async function changeOwnPassword(req, res) {
   if (!current_password || !new_password) {
     return res.status(400).json({ success: false, message: 'كلمة المرور الحالية والجديدة مطلوبتان / Current and new password are required' });
   }
-  if (String(new_password).length < 8) {
-    return res.status(400).json({ success: false, code: 'PASSWORD_TOO_SHORT', message: 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل / Password must be at least 8 characters' });
+  if (String(new_password).length < 6) {
+    return res.status(400).json({ success: false, code: 'PASSWORD_TOO_SHORT', message: 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل / Password must be at least 6 characters' });
   }
   if (WEAK_DEFAULT_PASSWORDS.includes(String(new_password)) || new_password === current_password) {
     return res.status(400).json({ success: false, code: 'PASSWORD_REUSED', message: 'اختر كلمة مرور جديدة مختلفة / Choose a different, new password' });

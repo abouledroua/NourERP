@@ -99,10 +99,10 @@ export async function createPOSSale(req, res) {
         const [productRows] = await conn.query('SELECT selling_price, stock_quantity, name FROM products WHERE id = ?', [item.product_id]);
         const product = productRows[0];
         if (!product) {
-          throw new Error(`المنتج رقم ${item.product_id} غير موجود في النظام`);
+          throw new Error(`المنتج رقم ${item.product_id} غير موجود في النظام / Product #${item.product_id} does not exist`);
         }
         if (product.stock_quantity < item.quantity) {
-          throw new Error(`الكمية غير متوفرة في المخزون للمنتج: ${product.name} (المتوفر: ${product.stock_quantity})`);
+          throw new Error(`الكمية غير متوفرة في المخزون للمنتج: ${product.name} (المتوفر: ${product.stock_quantity}) / Not enough stock for ${product.name} (available: ${product.stock_quantity})`);
         }
         calculatedTotal += Number(product.selling_price) * Number(item.quantity);
       }

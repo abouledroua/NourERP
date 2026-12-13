@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, Plus, Shuffle, ArrowRight, CheckCircle2, UserCheck, Shield, School, Eye, Trash2, DoorOpen, Edit, Search } from 'lucide-react';
+import { Users, User, Sparkles, Plus, Shuffle, ArrowRight, CheckCircle2, UserCheck, Shield, School, Eye, Trash2, DoorOpen, Edit, Search } from 'lucide-react';
 import api from '../utils/api';
+import ListPager from '../components/ListPager';
+import usePageSize from '../hooks/usePageSize';
+import useSessionState from '../hooks/useSessionState';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
@@ -92,6 +95,10 @@ const getClassStatusLabels = (status, t) => {
   return labels[status] || status;
 };
 
+const GROUPS_PAGE_SIZE_KEY = 'alnour_groups_page_size';
+
+// Personalized training cards show one icon per student, up to this many (then "+N")
+const MAX_STUDENT_ICONS = 40;
 const canDeleteClass = (cls) => cls?.status === 'PENDING' || Number(cls?.enrolled_students_count || 0) === 0;
 
 const getNextStatus = (currentStatus, targetStatus) => {
@@ -153,21 +160,25 @@ export default function Classes() {
   const [targetClassId, setTargetClassId] = useState('');
 
   // List Filter & Pagination
-  const [listSearch, setListSearch] = useState('');
-  const [trackFilter, setTrackFilter] = useState('');
-  const [subjectFilter, setSubjectFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-  const [showArchived, setShowArchived] = useState(false);
-  const [gradeFilter, setGradeFilter] = useState('');
-  const [teacherFilter, setTeacherFilter] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 12;
+  // Kept for the session, so they are still set after opening a group and coming back
+  const [listSearch, setListSearch] = useSessionState('groups.search', '');
+  const [trackFilter, setTrackFilter] = useSessionState('groups.track', '');
+  const [subjectFilter, setSubjectFilter] = useSessionState('groups.subject', '');
+  const [statusFilter, setStatusFilter] = useSessionState('groups.status', '');
+  const [typeFilter, setTypeFilter] = useSessionState('groups.type', '');
+  const [showArchived, setShowArchived] = useSessionState('groups.archived', false);
+  const [gradeFilter, setGradeFilter] = useSessionState('groups.grade', '');
+  const [teacherFilter, setTeacherFilter] = useSessionState('groups.teacher', '');
+  const [currentPage, setCurrentPage] = useSessionState('groups.page', 1);
+  // Groups per page: 10, 20 or 50, remembered on this computer for next time
+  const [itemsPerPage, setItemsPerPage] = usePageSize(GROUPS_PAGE_SIZE_KEY);
 
   const filteredClasses = classes.filter(cls => {
     if (!showArchived && cls.status === 'ARCHIVED') return false;
     if (trackFilter && String(cls.academic_track_id) !== String(trackFilter)) return false;
     if (subjectFilter && String(cls.subject_id) !== String(subjectFilter)) return false;
     if (statusFilter && cls.status !== statusFilter) return false;
+    if (typeFilter && (cls.group_type || 'REGULAR') !== typeFilter) return false;
     if (gradeFilter && cls.grade_level !== gradeFilter) return false;
     const teacherName = cls.homeroom_teacher_name || '';
     if (teacherFilter && teacherName !== teacherFilter) return false;
@@ -191,9 +202,18 @@ export default function Classes() {
   const totalPages = Math.max(1, Math.ceil(filteredClasses.length / itemsPerPage));
   const paginatedClasses = filteredClasses.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
+  // Back to page 1 when a filter changes, but not when the page opens with the saved filters
+  const filterKey = JSON.stringify([listSearch, trackFilter, subjectFilter, statusFilter, typeFilter, showArchived, gradeFilter, teacherFilter, itemsPerPage]);
+  const lastFilterKey = useRef(filterKey);
   useEffect(() => {
+    if (lastFilterKey.current === filterKey) return;
+    lastFilterKey.current = filterKey;
     setCurrentPage(1);
-  }, [listSearch, trackFilter, subjectFilter, statusFilter, showArchived, gradeFilter, teacherFilter]);
+  }, [filterKey]);
+  // the saved page may no longer exist once the list is loaded (groups deleted, filter narrower)
+  useEffect(() => {
+    if (!loading && currentPage > totalPages) setCurrentPage(totalPages);
+  }, [loading, currentPage, totalPages]);
 
   const getEmptyClassForm = () => ({
     name: '',
@@ -472,6 +492,12 @@ export default function Classes() {
     }
   };
 
+  // Page bar (total + previous / next), shown above and below the groups
+  const renderPager = (extraClass = '') => (!loading && filteredClasses.length > 0) ? (
+    <ListPager className={extraClass} page={currentPage} totalPages={totalPages} onPage={setCurrentPage}
+      pageSize={itemsPerPage} onPageSize={setItemsPerPage} total={filteredClasses.length} />
+  ) : null;
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -515,7 +541,7 @@ export default function Classes() {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-xs grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 items-center">
+      <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-xs grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3 items-center">
         <div className="relative lg:col-span-1">
           <div className="absolute inset-y-0 right-0 rtl:right-0 ltr:left-0 pr-3.5 rtl:pr-3.5 ltr:pl-3.5 flex items-center pointer-events-none text-slate-400">
             <Search className="w-4 h-4" />
@@ -538,6 +564,17 @@ export default function Classes() {
             <option value="PENDING">{getClassStatusLabels('PENDING', t)}</option>
             <option value="ACTIVE">{getClassStatusLabels('ACTIVE', t)}</option>
             <option value="STOPPED">{getClassStatusLabels('STOPPED', t)}</option>
+          </CustomSelect>
+        </div>
+        <div>
+          <CustomSelect
+            value={typeFilter}
+            onChange={e => setTypeFilter(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+          >
+            <option value="">{t('groups.all_types', 'كل الأنواع / All types')}</option>
+            <option value="REGULAR">{t('groups.type_regular')}</option>
+            <option value="SESSION">{t('groups.type_session')}</option>
           </CustomSelect>
         </div>
         <div>
@@ -604,6 +641,8 @@ export default function Classes() {
       </div>
 
       {/* Class Cards Grid */}
+      {renderPager('mb-2')}
+
       {loading ? (
         <div className="space-y-6">
           <div className="bg-white rounded-3xl p-8 border border-slate-200/80 shadow-xs text-center text-slate-500">
@@ -679,7 +718,7 @@ export default function Classes() {
             return (
               <div
                 key={cls.id}
-                className={`rounded-3xl p-6 border shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between space-y-4 ${theme.card}`}
+                className={`rounded-3xl p-6 border shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between space-y-4 ${theme.card} ${cls.group_type === 'SESSION' ? 'border-s-[6px] border-s-violet-500' : ''}`}
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
@@ -690,6 +729,13 @@ export default function Classes() {
                       {getClassStatusLabels(cls.status, t)}
                     </span>
                   </div>
+
+                  {cls.group_type === 'SESSION' && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-black bg-violet-600 text-white shadow-sm">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      {t('groups.type_session')}
+                    </span>
+                  )}
 
                   <h3 className="text-base font-black text-slate-900 leading-snug">
                     <Link to={`/classes/${cls.id}`} className="hover:text-emerald-600 hover:underline transition-colors">
@@ -708,22 +754,48 @@ export default function Classes() {
                   )}
                 </div>
 
-                {/* Occupancy Progress */}
-                <div className="space-y-1.5 pt-2 border-t border-slate-100">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-500 font-medium">{t('classes.occupancy_label')}:</span>
-                    <span className="font-bold text-slate-900">
-                      {formatNumber(cls.enrolled_students_count)} / {cls.capacity} {t('classes.students_count')} ({occupancy}%)
-                    </span>
+                {cls.group_type === 'SESSION' ? (
+                  /* Personalized training: number of students, one icon per student */
+                  <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-slate-500 font-medium">{t('classes.enrolled_label')}:</span>
+                      <span className="font-bold text-slate-900">
+                        {formatNumber(cls.enrolled_students_count || 0)} {t('classes.students_count')}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-0.5 min-h-[20px]" title={`${formatNumber(cls.enrolled_students_count || 0)} ${t('classes.students_count')}`}>
+                      {Number(cls.enrolled_students_count || 0) === 0 ? (
+                        <span className="text-[11px] text-slate-400">—</span>
+                      ) : (
+                        <>
+                          {Array.from({ length: Math.min(Number(cls.enrolled_students_count), MAX_STUDENT_ICONS) }, (_, i) => (
+                            <User key={i} className="w-4 h-4 text-emerald-600" strokeWidth={2.5} />
+                          ))}
+                          {Number(cls.enrolled_students_count) > MAX_STUDENT_ICONS && (
+                            <span className="text-[11px] font-bold text-emerald-700 ms-1">+{formatNumber(Number(cls.enrolled_students_count) - MAX_STUDENT_ICONS)}</span>
+                          )}
+                        </>
+                      )}
+                    </div>
                   </div>
-                  <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${occupancy >= 90 ? 'bg-rose-500' : (occupancy >= 70 ? 'bg-amber-500' : 'bg-emerald-500')
-                        }`}
-                      style={{ width: `${occupancy}%` }}
-                    />
+                ) : (
+                  /* Regular groups: occupancy bar */
+                  <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-slate-500 font-medium">{t('classes.occupancy_label')}:</span>
+                      <span className="font-bold text-slate-900">
+                        {formatNumber(cls.enrolled_students_count)} / {cls.capacity} {t('classes.students_count')} ({occupancy}%)
+                      </span>
+                    </div>
+                    <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${occupancy >= 90 ? 'bg-rose-500' : (occupancy >= 70 ? 'bg-amber-500' : 'bg-emerald-500')
+                          }`}
+                        style={{ width: `${occupancy}%` }}
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* Homeroom teacher & View roster button */}
                 <div className="pt-2 space-y-3 border-t border-slate-100">
@@ -806,33 +878,7 @@ export default function Classes() {
         </div>
       )}
 
-      {/* Pagination */}
-      {!loading && filteredClasses.length > 0 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-6 px-2">
-          <div className="text-xs font-bold text-slate-500">
-            {t('common.total', 'المجموع')}: {formatNumber(filteredClasses.length)} {t('classes.title', 'الأفواج / Groups')}
-          </div>
-          <div className="flex items-center justify-center gap-2">
-            <button
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold transition-colors"
-            >
-              {t('common.prev', 'السابق / Prev')}
-            </button>
-            <span className="text-xs font-bold text-slate-600 px-2">
-              {currentPage} / {totalPages}
-            </span>
-            <button
-              disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold transition-colors"
-            >
-              {t('common.next', 'التالي / Next')}
-            </button>
-          </div>
-        </div>
-      )}
+      {renderPager('mt-6')}
 
       {/* =========================================================================
           MODAL: CREATE NEW CLASS

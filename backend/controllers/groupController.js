@@ -269,12 +269,22 @@ function normalizeSession(raw, cls) {
   const start_time = raw.start_time ? String(raw.start_time).slice(0, 5) : null;
   if (start_time && !TIME_RE.test(start_time)) throw new Error("وقت البداية غير صالح / Invalid start time");
   if (start_time && toMin(start_time) + hours * 60 > 24 * 60) throw new Error("الحصة تتجاوز منتصف الليل / The session goes past midnight");
+  // teacher and room are required for every dated session
+  const teacher_id = Number(raw.teacher_id);
+  if (!(Number.isInteger(teacher_id) && teacher_id > 0)) throw new Error("يجب اختيار أستاذ لكل حصة / Each session needs a teacher");
+  const room = raw.room ? String(raw.room).trim().slice(0, 50) : "";
+  if (!room) throw new Error("يجب اختيار قاعة لكل حصة / Each session needs a room");
   return {
-    session_date, hours: Math.round(hours * 100) / 100, start_time,
-    teacher_id: raw.teacher_id ? Number(raw.teacher_id) : (cls.homeroom_teacher_id || null),
-    room: raw.room ? String(raw.room).trim().slice(0, 50) : (cls.classroom || null),
+    session_date, hours: Math.round(hours * 100) / 100, start_time, teacher_id, room,
     notes: raw.notes ? String(raw.notes).slice(0, 255) : null,
   };
+}
+
+// The teachers named in the rows must exist
+async function checkTeachersExist(rows) {
+  const ids = [...new Set(rows.map((r) => r.teacher_id))];
+  const found = await query(`SELECT id FROM teachers WHERE id IN (${ids.map(() => "?").join(",")})`, ids);
+  if (found.length !== ids.length) throw new Error("الأستاذ غير موجود / Teacher not found");
 }
 
 // POST /classes/:id/sessions  { sessions: [{ date, hours, start_time, teacher_id, room, notes }], force }
@@ -289,6 +299,7 @@ export async function createGroupSessions(req, res) {
     if (!list.length) throw new Error("أضف حصة واحدة على الأقل / Add at least one session");
     if (list.length > 100) throw new Error("100 حصة كحد أقصى / 100 sessions at most");
     const rows = list.map((s) => normalizeSession(s, cls));
+    await checkTeachersExist(rows);
 
     if (!req.body?.force) {
       const conflicts = [];
@@ -357,6 +368,7 @@ export async function updateGroupSession(req, res) {
       teacher_id: body.teacher_id !== undefined ? body.teacher_id : s.teacher_id,
       room: body.room !== undefined ? body.room : s.room, notes: body.notes !== undefined ? body.notes : s.notes,
     }, cls);
+    await checkTeachersExist([r]);
     if (!body.force) {
       const conflicts = await findConflicts(cls.id, r, s.id);
       if (conflicts.length) {

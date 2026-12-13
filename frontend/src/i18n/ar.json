@@ -316,6 +316,7 @@
     "col_classes": "الأفواج",
     "no_classes_found": "لا توجد أفواج مسجلة حالياً",
     "no_classes_hint": "يمكنك إضافة فوج جديد من الزر أعلاه",
+    "enrolled_label": "عدد التلاميذ",
     "occupancy_label": "نسبة المقاعد",
     "students_enrolled": "التلاميذ المسجلون",
     "grade_level_label": "المستوى الدراسي",
@@ -691,7 +692,13 @@
     "card_council_appreciation": "ملاحظة مجلس الأساتذة:",
     "card_default_appreciation": "نتائج مشجعة",
     "card_stamp_title": "توقيع وختم الإدارة المدرسية:",
-    "card_stamp_placeholder": "ختم المؤسسة"
+    "card_stamp_placeholder": "ختم المؤسسة",
+    "appr_excellent": "ممتاز - لوحة شرف",
+    "appr_very_good": "جيد جداً - تشجيع",
+    "appr_good": "جيد",
+    "appr_fair": "مقبول",
+    "appr_average": "متوسط",
+    "appr_below": "دون المتوسط - يحتاج مضاعفة الجهد"
   },
   "timetable": {
     "title": "جدول الحصص والتوقيت الأسبوعي",
@@ -962,8 +969,8 @@
     "unassign_class_failed": "فشل إلغاء القيد",
     "student_save_failed": "فشل حفظ بيانات التلميذ",
     "student_updated": "تم تحديث بيانات التلميذ بنجاح",
-    "class_updated": "Class updated successfully",
-    "update_failed": "Failed to update class",
+    "class_updated": "تم تحديث الفوج بنجاح",
+    "update_failed": "تعذر تحديث الفوج",
     "fetch_failed": "تعذر تحميل البيانات",
     "transfer_success": "تم تحويل التلميذ بنجاح",
     "transfer_failed": "فشل تحويل التلميذ",
@@ -982,6 +989,7 @@
     "success": "تمت العملية بنجاح"
   },
   "common": {
+    "per_page": "في الصفحة",
     "cash": "نقداً",
     "bank_transfer": "تحويل بنكي",
     "cheque": "شيك",
@@ -1037,7 +1045,8 @@
     "question_mark": "؟",
     "no_teachers_found": "لا يوجد أساتذة",
     "no_rooms_found": "لا توجد قاعات",
-    "back": "رجوع"
+    "back": "رجوع",
+    "example_prefix": "مثال:"
   },
   "rooms": {
     "title": "إدارة القاعات الدراسية",
@@ -1584,8 +1593,8 @@
     "current": "كلمة المرور الحالية",
     "new": "كلمة المرور الجديدة",
     "confirm": "تأكيد كلمة المرور الجديدة",
-    "rule": "8 أحرف على الأقل، ومختلفة عن الحالية.",
-    "too_short": "يجب أن تتكون كلمة المرور الجديدة من 8 أحرف على الأقل.",
+    "rule": "6 أحرف على الأقل، ومختلفة عن الحالية.",
+    "too_short": "يجب أن تتكون كلمة المرور الجديدة من 6 أحرف على الأقل.",
     "mismatch": "كلمتا المرور غير متطابقتين.",
     "same": "يجب أن تكون كلمة المرور الجديدة مختلفة عن الحالية.",
     "submit": "حفظ",
@@ -1650,9 +1659,10 @@
     "free_rooms": "{count} قاعة شاغرة طوال اليوم"
   },
   "groups": {
+    "all_types": "كل الأنواع",
     "group_type": "نوع الفوج",
     "type_regular": "عادي (توقيت أسبوعي)",
-    "type_session": "بالحصة (حصص بتواريخ)",
+    "type_session": "تكوين مخصص",
     "type_regular_hint": "يدرس التلاميذ وفق توقيت أسبوعي ثابت؛ الدفع بالشهر أو بالحصة أو بالساعة.",
     "type_session_hint": "تُبرمج الحصص بتواريخ (تاريخ + عدد الساعات)؛ تُدفع كل حصة، دون أشهر.",
     "auto_billing": "الفوترة التلقائية",
@@ -1739,6 +1749,10 @@
     "add_row": "إضافة حصة",
     "session_date_required": "يجب تحديد تاريخ لكل حصة",
     "session_hours_required": "يجب تحديد عدد الساعات لكل حصة",
+    "session_teacher_required": "يجب اختيار أستاذ لكل حصة",
+    "session_room_required": "يجب اختيار قاعة لكل حصة",
+    "session_pick_teacher": "-- اختر الأستاذ --",
+    "session_fill_required": "أكمل كل الخانات الإجبارية (التاريخ، عدد الساعات، الأستاذ، القاعة) لتفعيل الحفظ.",
     "conflicts_title": "تم العثور على تعارض",
     "conflict_room": "القاعة {room} مشغولة بـ {group} ({start}-{end})",
     "conflict_teacher": "الأستاذ مشغول مع {group} ({start}-{end})",

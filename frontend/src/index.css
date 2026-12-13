@@ -258,3 +258,38 @@
 .animate-toast-progress {
   animation: toastProgress 3s linear forwards;
 }
+
+/* =========================================================================
+   SORTABLE TABLE HEADERS (big screens)
+   utils/sortableTables.js and hooks/useTableSort.js mark headers with
+   data-sortable and data-sort-dir="asc|desc".
+   ========================================================================= */
+@media screen and (min-width: 768px) {
+  th[data-sortable] {
+    cursor: pointer;
+    user-select: none;
+  }
+  th[data-sortable]:hover {
+    filter: brightness(0.96);
+  }
+  th[data-sortable]::after {
+    content: '\2195';
+    display: inline-block;
+    margin-inline-start: 0.35em;
+    font-size: 0.85em;
+    opacity: 0.25;
+  }
+  th[data-sort-dir='asc']::after {
+    content: '\25B2';
+    opacity: 0.9;
+  }
+  th[data-sort-dir='desc']::after {
+    content: '\25BC';
+    opacity: 0.9;
+  }
+}
+@media print {
+  th[data-sortable]::after {
+    content: none !important;
+  }
+}

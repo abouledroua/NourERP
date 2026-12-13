@@ -1,3 +1,5 @@
+import serverFr from "../i18n/server_fr.json";
+
 const API_BASE = "/api";
 
 export function generateDeviceKey() {
@@ -56,18 +58,45 @@ export async function syncDeviceIdentity() {
   return { deviceKey: getWorkstationFingerprint(), exists: false };
 }
 
-// Server messages are written "Arabic / English" (e.g. "الفوج غير موجود / Class not found").
-// Show only the part in the interface language (English for French, since the
-// server has no French text). Messages without that pattern are left as they are.
+// Server messages are written "Arabic / English" (e.g. "الفوج غير موجود / Class not found"),
+// or as an object { ar, fr, en }. Show the interface language: Arabic part, English part, or
+// for French the translation of the English part from i18n/server_fr.json (keys may hold
+// {0}, {1}... for variable parts). A message with no French entry falls back to English.
 const ARABIC_RE = /[؀-ۿ]/;
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const FR_PATTERNS = Object.entries(serverFr)
+  .filter(([en]) => /\{\d+\}/.test(en))
+  .map(([en, fr]) => ({
+    re: new RegExp("^" + en.split(/\{\d+\}/).map(escapeRe).join("([\\s\\S]*?)") + "$"),
+    order: [...en.matchAll(/\{(\d+)\}/g)].map((m) => Number(m[1])),
+    fr,
+  }));
+
+function toFrench(en) {
+  if (serverFr[en]) return serverFr[en];
+  for (const p of FR_PATTERNS) {
+    const m = p.re.exec(en);
+    if (!m) continue;
+    const vals = [];
+    p.order.forEach((n, k) => { vals[n] = m[k + 1]; });
+    return p.fr.replace(/\{(\d+)\}/g, (_, n) => vals[Number(n)] ?? "");
+  }
+  return en;
+}
+
 export function localizeServerMessage(message) {
+  const lang = localStorage.getItem("alnour_lang") || "ar";
+  if (message && typeof message === "object") {
+    return message[lang] || message.en || message.ar || "";
+  }
+  if (typeof message !== "string") return message;
   const i = message.lastIndexOf(" / ");
-  if (i === -1) return message;
+  if (i === -1) return lang === "fr" && !ARABIC_RE.test(message) ? toFrench(message) : message;
   const arabicPart = message.slice(0, i).trim();
   const latinPart = message.slice(i + 3).trim();
   if (!ARABIC_RE.test(arabicPart) || ARABIC_RE.test(latinPart) || !latinPart) return message;
-  const lang = localStorage.getItem("alnour_lang") || "ar";
-  return lang === "ar" ? arabicPart : latinPart;
+  if (lang === "ar") return arabicPart;
+  return lang === "fr" ? toFrench(latinPart) : latinPart;
 }
 
 export async function apiRequest(endpoint, options = {}) {
@@ -95,6 +124,8 @@ export async function apiRequest(endpoint, options = {}) {
   const headers = {
     "x-device-fingerprint": getWorkstationFingerprint(),
     "x-workstation-name": getWorkstationName(),
+    // interface language, for texts the server writes itself (Excel exports)
+    "x-lang": localStorage.getItem("alnour_lang") || "ar",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {}),
   };
@@ -113,7 +144,13 @@ export async function apiRequest(endpoint, options = {}) {
     config.body = JSON.stringify(options.body);
   }
 
-  const response = await fetch(`${API_BASE}${finalEndpoint}`, config);
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${finalEndpoint}`, config);
+  } catch {
+    // network down / server stopped: the browser's own text ("Failed to fetch") is not translated
+    throw new Error(localizeServerMessage("تعذر الاتصال بالخادم / Cannot reach the server"));
+  }
 
   if (response.status === 401) {
     localStorage.removeItem("alnour_token");
@@ -134,14 +171,14 @@ export async function apiRequest(endpoint, options = {}) {
   }
 
   const data = await response.json().catch(() => ({}));
-  if (data && typeof data.message === "string") data.message = localizeServerMessage(data.message);
+  if (data && data.message && (typeof data.message === "string" || typeof data.message === "object")) data.message = localizeServerMessage(data.message);
   if (response.status === 403 && (data.code === "FORBIDDEN" || data.code === "PASSWORD_CHANGE_REQUIRED")) {
     // Permissions may have just changed: let AuthContext refresh them.
     window.dispatchEvent(new Event("alnour:access-denied"));
   }
   if (!response.ok) {
     throw new Error(
-      data.message || `Request failed with status ${response.status}`,
+      data.message || localizeServerMessage(`تعذر تنفيذ الطلب (${response.status}) / Request failed (${response.status})`),
     );
   }
 

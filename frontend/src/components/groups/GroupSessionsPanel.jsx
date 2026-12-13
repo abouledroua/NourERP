@@ -23,6 +23,25 @@ const newRow = (cls, base = null) => ({
   room: base ? base.room : (cls?.classroom || ''),
 });
 
+// A real calendar date in YYYY-MM-DD form
+const isValidDate = (d) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || ''));
+  if (!m) return false;
+  const dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return dt.getUTCFullYear() === +m[1] && dt.getUTCMonth() === +m[2] - 1 && dt.getUTCDate() === +m[3];
+};
+// Which required fields of a session row are missing or wrong: date, hours, teacher, room
+const rowProblems = (r) => {
+  const h = Number(r.hours);
+  return {
+    date: !isValidDate(r.date),
+    hours: !(h > 0 && h <= 12),
+    teacher: !r.teacher_id,
+    room: !String(r.room || '').trim(),
+  };
+};
+const BAD = 'ring-2 ring-rose-400 border-rose-300';
+
 // Dated sessions of a group. Per-session groups schedule them here (one or many at once, each
 // with its date and number of hours); regular groups billed by session/hour get theirs from the
 // weekly timetable and only show them.
@@ -59,15 +78,19 @@ export default function GroupSessionsPanel({ classInfo, teachers = [], rooms = [
     setConflicts(null);
     setModal({ mode: 'edit', id: s.id, rows: [{ date: String(s.session_date).slice(0, 10), hours: Number(s.hours), start_time: s.start_hm || '', teacher_id: s.teacher_id || '', room: s.room || '' }] });
   };
+  const allValid = !!modal && modal.rows.every((r) => !Object.values(rowProblems(r)).some(Boolean));
   const setRow = (i, patch) => setModal((m) => ({ ...m, rows: m.rows.map((r, j) => (j === i ? { ...r, ...patch } : r)) }));
 
   const save = async (force = false) => {
     const rows = modal.rows;
     for (const r of rows) {
-      if (!r.date) { toast.warning(t('groups.session_date_required')); return; }
-      if (!(Number(r.hours) > 0)) { toast.warning(t('groups.session_hours_required')); return; }
+      const p = rowProblems(r);
+      if (p.date) { toast.warning(t('groups.session_date_required')); return; }
+      if (p.hours) { toast.warning(t('groups.session_hours_required')); return; }
+      if (p.teacher) { toast.warning(t('groups.session_teacher_required')); return; }
+      if (p.room) { toast.warning(t('groups.session_room_required')); return; }
     }
-    const payload = rows.map((r) => ({ ...r, hours: Number(r.hours), start_time: r.start_time || null, teacher_id: r.teacher_id || null, room: r.room || null }));
+    const payload = rows.map((r) => ({ ...r, hours: Number(r.hours), start_time: r.start_time || null, teacher_id: r.teacher_id, room: r.room }));
     try {
       setSaving(true);
       const res = modal.mode === 'create'
@@ -177,19 +200,21 @@ export default function GroupSessionsPanel({ classInfo, teachers = [], rooms = [
           <div className="space-y-3 text-xs pb-24">
             <div className="hidden sm:grid grid-cols-[1.3fr_0.6fr_0.8fr_1.3fr_1fr_auto] gap-2 px-1 text-[10px] font-bold text-slate-500 uppercase">
               <span>{t('groups.session_date')} *</span><span>{t('groups.session_hours')} *</span><span>{t('groups.start_time_optional')}</span>
-              <span>{t('classes.homeroom_teacher')}</span><span>{t('classes.room_name', 'Room')}</span><span />
+              <span>{t('classes.homeroom_teacher')} *</span><span>{t('classes.room_name', 'Room')} *</span><span />
             </div>
-            {modal.rows.map((r, i) => (
+            {modal.rows.map((r, i) => { const bad = rowProblems(r); return (
               <div key={i} className={`grid grid-cols-1 sm:grid-cols-[1.3fr_0.6fr_0.8fr_1.3fr_1fr_auto] gap-2 items-center p-2 rounded-xl border ${conflicts?.some((c) => c.index === i) ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-white'}`}>
-                <DateInput value={r.date} onChange={(e) => setRow(i, { date: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2" />
+                <DateInput value={r.date} onChange={(e) => setRow(i, { date: e.target.value })} className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2 ${bad.date ? BAD : ''}`} />
                 <input type="number" min="0.25" max="12" step="0.25" value={r.hours} onChange={(e) => setRow(i, { hours: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 font-mono" />
+                  className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2 font-mono ${bad.hours ? BAD : ''}`} />
                 <TimeInput value={r.start_time} onChange={(e) => setRow(i, { start_time: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2" />
-                <CustomSelect value={r.teacher_id} onChange={(e) => setRow(i, { teacher_id: e.target.value })}>
-                  <option value="">{t('classes.select_teacher')}</option>
+                <CustomSelect value={r.teacher_id} onChange={(e) => setRow(i, { teacher_id: e.target.value })}
+                  className={`w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:outline-none font-semibold ${bad.teacher ? BAD : ''}`}>
+                  <option value="">{t('groups.session_pick_teacher')}</option>
                   {teachers.map((tea) => <option key={tea.id} value={tea.id}>{tea.first_name} {tea.last_name}</option>)}
                 </CustomSelect>
-                <CustomSelect value={r.room} onChange={(e) => setRow(i, { room: e.target.value })}>
+                <CustomSelect value={r.room} onChange={(e) => setRow(i, { room: e.target.value })}
+                  className={`w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:outline-none font-semibold ${bad.room ? BAD : ''}`}>
                   <option value="">{t('classes.room_placeholder', 'Room...')}</option>
                   {rooms.map((rm) => <option key={rm.id} value={rm.name}>{rm.name}</option>)}
                 </CustomSelect>
@@ -197,7 +222,7 @@ export default function GroupSessionsPanel({ classInfo, teachers = [], rooms = [
                   <button type="button" onClick={() => setModal((m) => ({ ...m, rows: m.rows.filter((_, j) => j !== i) }))} className="p-1.5 text-slate-400 hover:text-rose-600"><X className="w-4 h-4" /></button>
                 ) : <span />}
               </div>
-            ))}
+            ); })}
             {modal.mode === 'create' && (
               <button type="button" onClick={() => setModal((m) => ({ ...m, rows: [...m.rows, newRow(classInfo, m.rows[m.rows.length - 1])] }))}
                 className="flex items-center gap-1 text-emerald-700 font-bold hover:underline">
@@ -219,14 +244,17 @@ export default function GroupSessionsPanel({ classInfo, teachers = [], rooms = [
               </div>
             )}
 
+            {!allValid && (
+              <p className="text-[11px] font-bold text-rose-600">{t('groups.session_fill_required')}</p>
+            )}
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
               <button type="button" onClick={() => setModal(null)} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold">{t('common.cancel')}</button>
               {conflicts && (
-                <button type="button" disabled={saving} onClick={() => save(true)} className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold disabled:opacity-50">
+                <button type="button" disabled={saving || !allValid} onClick={() => save(true)} className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold disabled:opacity-50">
                   {t('groups.save_anyway')}
                 </button>
               )}
-              <button type="button" disabled={saving} onClick={() => save(false)}
+              <button type="button" disabled={saving || !allValid} onClick={() => save(false)}
                 className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center gap-2 disabled:opacity-50">
                 <Save className="w-4 h-4" />{saving ? t('common.saving', '...') : t('common.save')}
               </button>
